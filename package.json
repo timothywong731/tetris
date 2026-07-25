@@ -1,0 +1,15 @@
+{
+  "name": "nine-lattices",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cat-themed 3D Tetris — seeded descents, Arnold's cat map, and a procedural cat who watches",
+  "homepage": "https://timothywong731.github.io/tetris/",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/selfcheck.mjs",
+    "start": "npx --yes http-server . -p 8080 -o"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

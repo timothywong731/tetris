@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<!--
+    NINE LATTICES — a cat-themed 3D Tetris.
+    Built on the algorithmic-art viewer template (Anthropic branding, seed nav, actions kept).
+    The p5.js algorithm, parameters and controls express NINE-LATTICES.md.
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nine Lattices — Cat Tetris</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+            max-height: calc(100vh - 40px);
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+            position: relative;   /* anchors the HUD overlay */
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+            padding: 80px 0;
+        }
+
+        /* ─────────── HUD overlay (sits on the WebGL canvas) ─────────── */
+        #hud {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            font-family: 'Poppins', sans-serif;
+            color: #f2efe8;
+        }
+
+        .hud-label {
+            position: absolute;
+            top: 3.2%;
+            font-size: 0.75vw;
+            letter-spacing: 0.22em;
+            color: rgba(242, 239, 232, 0.5);
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+
+        #hud-stats {
+            position: absolute;
+            left: 3%;
+            bottom: 4%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7vw;
+        }
+
+        .stat .k {
+            font-size: 0.66vw;
+            letter-spacing: 0.24em;
+            color: rgba(242, 239, 232, 0.42);
+        }
+
+        .stat .v {
+            font-family: 'Lora', serif;
+            font-size: 1.7vw;
+            line-height: 1.05;
+            color: #f6f3ec;
+        }
+
+        #hud-cat {
+            position: absolute;
+            right: 3%;
+            bottom: 4%;
+            text-align: right;
+            font-size: 0.72vw;
+            letter-spacing: 0.14em;
+            color: rgba(242, 239, 232, 0.45);
+            line-height: 1.6;
+        }
+
+        #hud-cat b {
+            display: block;
+            font-family: 'Lora', serif;
+            font-weight: 500;
+            font-size: 1.25vw;
+            letter-spacing: 0.02em;
+            color: #f6f3ec;
+        }
+
+        #hud-toast {
+            position: absolute;
+            left: 50%;
+            top: 26%;
+            transform: translate(-50%, 0) scale(0.85);
+            font-family: 'Lora', serif;
+            font-size: 2.4vw;
+            letter-spacing: 0.1em;
+            opacity: 0;
+            white-space: nowrap;
+            text-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+        }
+
+        #hud-toast.show {
+            animation: toastPop 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes toastPop {
+            0%   { opacity: 0; transform: translate(-50%, 14px) scale(0.8); }
+            18%  { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+            30%  { transform: translate(-50%, 0) scale(1); }
+            72%  { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -22px) scale(1); }
+        }
+
+        #hud-center {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6vw;
+            background: rgba(14, 14, 18, 0.55);
+            backdrop-filter: blur(3px);
+        }
+
+        #hud-center.show { display: flex; }
+
+        #hud-center .big {
+            font-family: 'Lora', serif;
+            font-size: 3.2vw;
+            letter-spacing: 0.06em;
+        }
+
+        #hud-center .small {
+            font-size: 0.85vw;
+            letter-spacing: 0.18em;
+            color: rgba(242, 239, 232, 0.6);
+        }
+
+        /* Controls legend in sidebar */
+        .keys {
+            font-size: 12.5px;
+            line-height: 1.9;
+            color: var(--anthropic-mid-gray);
+        }
+
+        .keys b {
+            display: inline-block;
+            min-width: 88px;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+        }
+
+        .roster {
+            font-size: 12px;
+            line-height: 1.7;
+            color: var(--anthropic-mid-gray);
+        }
+
+        .roster div {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            flex-shrink: 0;
+            border: 1.5px solid;
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 900px) {
+            .container { flex-direction: column; }
+            .sidebar { width: 100%; max-height: none; }
+            .canvas-area { padding: 0; }
+            .hud-label, .stat .k, #hud-cat { font-size: 9px; }
+            .stat .v { font-size: 20px; }
+            #hud-cat b { font-size: 15px; }
+            #hud-toast { font-size: 28px; }
+            #hud-center .big { font-size: 34px; }
+            #hud-center .small { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <h1>Nine Lattices</h1>
+            <div class="subtitle">Cat-themed 3D Tetris. Seven pieces, five cats — the seed
+            fixes the entire descent. Behind the well, a procedural coat dissolves through
+            Arnold's cat map and reassembles.</div>
+
+            <!-- Seed Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="12345" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+
+                <div class="control-group">
+                    <label>Camera Tilt</label>
+                    <div class="slider-container">
+                        <input type="range" id="camTilt" min="-0.35" max="0.35" step="0.01" value="0.14" oninput="updateParam('camTilt', this.value)">
+                        <span class="value-display" id="camTilt-value">0.14</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Camera Distance</label>
+                    <div class="slider-container">
+                        <input type="range" id="camDist" min="1200" max="2600" step="10" value="1620" oninput="updateParam('camDist', this.value)">
+                        <span class="value-display" id="camDist-value">1620</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Field Turbulence</label>
+                    <div class="slider-container">
+                        <input type="range" id="fieldTurbulence" min="0" max="12" step="1" value="2" oninput="updateParam('fieldTurbulence', this.value)">
+                        <span class="value-display" id="fieldTurbulence-value">2</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Field Intensity</label>
+                    <div class="slider-container">
+                        <input type="range" id="fieldIntensity" min="0" max="1" step="0.02" value="0.42" oninput="updateParam('fieldIntensity', this.value)">
+                        <span class="value-display" id="fieldIntensity-value">0.42</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Dust Density</label>
+                    <div class="slider-container">
+                        <input type="range" id="dustDensity" min="0" max="400" step="10" value="150" oninput="updateParam('dustDensity', this.value)">
+                        <span class="value-display" id="dustDensity-value">150</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Burst Particles</label>
+                    <div class="slider-container">
+                        <input type="range" id="burstParticles" min="0" max="60" step="2" value="26" oninput="updateParam('burstParticles', this.value)">
+                        <span class="value-display" id="burstParticles-value">26</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Purr Depth</label>
+                    <div class="slider-container">
+                        <input type="range" id="purrDepth" min="0" max="1" step="0.05" value="0.35" oninput="updateParam('purrDepth', this.value)">
+                        <span class="value-display" id="purrDepth-value">0.35</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Fur Jitter</label>
+                    <div class="slider-container">
+                        <input type="range" id="furJitter" min="0" max="0.5" step="0.02" value="0.18" oninput="updateParam('furJitter', this.value)">
+                        <span class="value-display" id="furJitter-value">0.18</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Cat Size</label>
+                    <div class="slider-container">
+                        <input type="range" id="catScale" min="0" max="1.6" step="0.05" value="0.95" oninput="updateParam('catScale', this.value)">
+                        <span class="value-display" id="catScale-value">0.95</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Cat Liveliness</label>
+                    <div class="slider-container">
+                        <input type="range" id="catLiveliness" min="0" max="2" step="0.05" value="1" oninput="updateParam('catLiveliness', this.value)">
+                        <span class="value-display" id="catLiveliness-value">1</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Start Level</label>
+                    <div class="slider-container">
+                        <input type="range" id="startLevel" min="1" max="15" step="1" value="1" oninput="updateParam('startLevel', this.value)">
+                        <span class="value-display" id="startLevel-value">1</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors Section -->
+            <div class="control-section">
+                <h3>Colors</h3>
+
+                <div class="color-group">
+                    <label>Lamplight</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color1" value="#ffe6c8" onchange="updateColor('color1', this.value)">
+                        <span class="color-value" id="color1-value">#ffe6c8</span>
+                    </div>
+                </div>
+
+                <div class="color-group">
+                    <label>Void</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color2" value="#12121a" onchange="updateColor('color2', this.value)">
+                        <span class="color-value" id="color2-value">#12121a</span>
+                    </div>
+                </div>
+
+                <div class="color-group">
+                    <label>Field Tint</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color3" value="#8a7f6d" onchange="updateColor('color3', this.value)">
+                        <span class="color-value" id="color3-value">#8a7f6d</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row">
+                    <button class="button" onclick="initializeSystem()">Regenerate</button>
+                    <button class="button secondary" onclick="resetParameters()">Reset</button>
+                </div>
+                <div class="button-row">
+                    <button class="button tertiary" onclick="downloadPNG()">Download PNG</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>Controls</h3>
+                <div class="keys">
+                    <b>← →</b> move<br>
+                    <b>↓</b> soft drop<br>
+                    <b>↑ / X</b> rotate CW<br>
+                    <b>Z</b> rotate CCW<br>
+                    <b>Space</b> hard drop<br>
+                    <b>C / Shift</b> hold<br>
+                    <b>P</b> pause<br>
+                    <b>R</b> new descent<br>
+                    <b>drag</b> orbit camera
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>The Cats</h3>
+                <div class="roster" id="roster"></div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">Waking the cats…</div>
+                <div id="hud">
+                    <div class="hud-label" id="label-hold">HOLD</div>
+                    <div class="hud-label" id="label-next">NEXT</div>
+                    <div id="hud-stats">
+                        <div class="stat"><div class="k">SCORE</div><div class="v" id="hud-score">0</div></div>
+                        <div class="stat"><div class="k">LINES</div><div class="v" id="hud-lines">0</div></div>
+                        <div class="stat"><div class="k">LEVEL</div><div class="v" id="hud-level">1</div></div>
+                    </div>
+                    <div id="hud-cat">
+                        <b id="hud-catname">—</b>
+                        <span id="hud-cattrait"></span>
+                    </div>
+                    <div id="hud-toast"></div>
+                    <div id="hud-center">
+                        <div class="big" id="hud-center-big">PAUSED</div>
+                        <div class="small" id="hud-center-small">PRESS P TO RESUME</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // ═══════════════════════════════════════════════════════════════════════
+    // NINE LATTICES — parameters
+    // ═══════════════════════════════════════════════════════════════════════
+
+    let params = {
+        seed: 12345,
+        camTilt: 0.14,
+        camDist: 1620,
+        fieldTurbulence: 2,
+        fieldIntensity: 0.42,
+        dustDensity: 150,
+        burstParticles: 26,
+        purrDepth: 0.35,
+        furJitter: 0.18,
+        catScale: 0.95,
+        catLiveliness: 1.0,
+        startLevel: 1,
+        colorPalette: ['#ffe6c8', '#12121a', '#8a7f6d']  // lamplight, void, field tint
+    };
+    const defaultParams = JSON.parse(JSON.stringify(params));
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // THE CATS — coat becomes the block body, eye colour becomes its rim.
+    // Seven pieces, five animals. Two cats appear twice, in a second pose.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    const PIECES = [
+        { id:'I', cat:'Kelly',    trait:'long-haired dilute',  coat:[154,167,180], eye:[196,214,122] },
+        { id:'J', cat:'Kelly',    trait:'night pose',          coat:[ 92,110,131], eye:[196,214,122] },
+        { id:'L', cat:'Mitchell', trait:'sun pose',            coat:[196,142, 76], eye:[224,168, 66] },
+        { id:'O', cat:'Mitchell', trait:'brown tabby loaf',    coat:[133,106, 74], eye:[224,168, 66] },
+        { id:'S', cat:'Sophie',   trait:'tuxedo, white locket',coat:[ 72, 71, 84], eye:[233,226, 78] },
+        { id:'T', cat:'Tilly',    trait:'dilute calico',       coat:[181,166,171], eye:[128,192,107] },
+        { id:'Z', cat:'Cameron',  trait:'bicolour, black mask',coat:[236,233,224], eye:[184,193,107] }
+    ];
+
+    // Spawn grids: [col,row] inside an n×n box, SRS orientations.
+    const SHAPES = {
+        I: { n:4, cells:[[0,1],[1,1],[2,1],[3,1]], sx:3, sy:0 },
+        J: { n:3, cells:[[0,0],[0,1],[1,1],[2,1]], sx:3, sy:1 },
+        L: { n:3, cells:[[2,0],[0,1],[1,1],[2,1]], sx:3, sy:1 },
+        O: { n:2, cells:[[0,0],[1,0],[0,1],[1,1]], sx:4, sy:1 },
+        S: { n:3, cells:[[1,0],[2,0],[0,1],[1,1]], sx:3, sy:1 },
+        T: { n:3, cells:[[1,0],[0,1],[1,1],[2,1]], sx:3, sy:1 },
+        Z: { n:3, cells:[[0,0],[1,0],[1,1],[2,1]], sx:3, sy:1 }
+    };
+
+    // Four rotation states per piece, precomputed. CW: (x,y) -> (n-1-y, x).
+    const STATES = PIECES.map(p => {
+        const s = SHAPES[p.id];
+        const out = [s.cells];
+        for (let i = 1; i < 4; i++) {
+            out.push(out[i - 1].map(([x, y]) => [s.n - 1 - y, x]));
+        }
+        return out;
+    });
+
+    // SRS wall kicks, y already negated for a downward-positive board.
+    const KICKS_JLSTZ = {
+        '01': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+        '10': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+        '12': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+        '21': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+        '23': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+        '32': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+        '30': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+        '03': [[0,0],[1,0],[1,1],[0,-2],[1,-2]]
+    };
+    const KICKS_I = {
+        '01': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+        '10': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+        '12': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+        '21': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+        '23': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+        '32': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+        '30': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+        '03': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]]
+    };
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Board geometry
+    // ═══════════════════════════════════════════════════════════════════════
+
+    const COLS = 10, ROWS = 22, HIDDEN = 2, VIS = ROWS - HIDDEN;
+    const CELL = 42;
+    const WELL_W = COLS * CELL, WELL_H = VIS * CELL;
+    const FOV = Math.PI / 4.8;   // narrow enough that the well doesn't keystone
+
+    // Timing, tuned by feel.
+    const DAS = 165, ARR = 42, SOFT_INTERVAL = 34;
+    const LOCK_DELAY = 500, LOCK_RESETS = 15;
+    const CLEAR_MS = 300;
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Deterministic RNG. The bag has its own stream so that particles, dust
+    // and fur jitter can never desync the piece sequence from the seed.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function mulberry32(a) {
+        return function () {
+            a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    let bagRng, fxRng;
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // State
+    // ═══════════════════════════════════════════════════════════════════════
+
+    let board, bjit;                     // occupancy (piece index or -1) + fur jitter
+    let active = null, hold = null, holdUsed = false, queue = [], bag = [];
+    let state = 'play';                  // play | clearing | paused | over
+    let score = 0, lines = 0, level = 1, combo = -1, backToBack = false;
+    let dropTimer = 0, lockTimer = 0, lockResets = 0, grounded = false;
+    let clearRows = [], clearT = 0, pendingSpawn = false;
+    let lastMoveWasRotate = false, lastKickIndex = 0;
+
+    let dasDir = 0, dasTimer = 0, arrTimer = 0, softTimer = 0;
+
+    // Effects
+    let particles = [], dust = [], squash = [], shake = 0, shakeSeed = 0;
+    let rotAnim = 0, rotDir = 1, flash = 0;
+    let yaw = 0, yawTarget = 0, dragging = false, dragX = 0;
+
+    // Generative backdrop
+    const FIELD_N = 256;
+    let fieldPG = null, fieldIter = 0, fieldClock = 0;
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // p5 lifecycle
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function setup() {
+        const c = createCanvas(1000, 780, WEBGL);
+        c.parent('canvas-container');
+        noStroke();
+        buildRoster();
+        initializeSystem();
+        const l = document.querySelector('.loading');
+        if (l) l.style.display = 'none';
+    }
+
+    // Regenerate = a brand new descent from the current seed.
+    function initializeSystem() {
+        bagRng = mulberry32(params.seed >>> 0);
+        fxRng = mulberry32((params.seed * 2654435761) >>> 0);
+        randomSeed(params.seed);
+        noiseSeed(params.seed);
+
+        board = Array.from({ length: ROWS }, () => new Array(COLS).fill(-1));
+        bjit = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+
+        active = null; hold = null; holdUsed = false; queue = []; bag = [];
+        score = 0; lines = 0; combo = -1; backToBack = false;
+        level = Math.max(1, Math.round(params.startLevel));
+        dropTimer = 0; lockTimer = 0; lockResets = 0; grounded = false;
+        clearRows = []; clearT = 0; pendingSpawn = false;
+        particles = []; squash = []; shake = 0; rotAnim = 0; flash = 0;
+        dasDir = 0; yaw = 0; yawTarget = 0;
+        state = 'play';
+
+        buildField();
+        buildDust();
+        catReset();
+        for (let i = 0; i < 5; i++) queue.push(nextFromBag());
+        spawnPiece();
+        catReset();
+        showCenter(false);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // ARNOLD'S FIELD — a seeded procedural coat, driven through the cat map
+    // (x,y) -> (2x+y, x+y) mod N. A permutation on a finite lattice, so it
+    // dissolves into filaments and, by Poincaré recurrence, comes back whole.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function buildField() {
+        if (!fieldPG) {
+            fieldPG = createGraphics(FIELD_N, FIELD_N);
+            fieldPG.pixelDensity(1);
+        }
+        noiseSeed(params.seed);
+        fieldPG.loadPixels();
+        const px = fieldPG.pixels;
+
+        // One dark coat and one light coat, seeded — a tortie needs contrast or
+        // the cat map just shears grey into grey.
+        const lum = c => c[0] + c[1] + c[2];
+        const dark = PIECES.filter(p => lum(p.coat) < 420);
+        const light = PIECES.filter(p => lum(p.coat) >= 420);
+        const a = dark[Math.floor(fxRng() * dark.length)].coat;
+        const b = light[Math.floor(fxRng() * light.length)].coat;
+
+        for (let y = 0; y < FIELD_N; y++) {
+            for (let x = 0; x < FIELD_N; x++) {
+                // dilute tortie patching — broad, soft-edged
+                const patch = Math.pow(noise(x * 0.006, y * 0.006), 1.5);
+                // mackerel striping: bands warped by a slower noise field
+                const warp = noise(x * 0.013 + 40, y * 0.013 + 40) * Math.PI * 3.0;
+                const band = Math.sin(y * 0.16 + warp) * 0.5 + 0.5;
+                const grain = noise(x * 0.07, y * 0.07) * 0.09;
+
+                const t = patch;
+                const shade = 0.40 + 0.95 * Math.pow(band, 2.4) + grain - 0.05;
+                const i = 4 * (y * FIELD_N + x);
+                px[i]     = Math.min(255, (a[0] * (1 - t) + b[0] * t) * shade);
+                px[i + 1] = Math.min(255, (a[1] * (1 - t) + b[1] * t) * shade);
+                px[i + 2] = Math.min(255, (a[2] * (1 - t) + b[2] * t) * shade);
+                px[i + 3] = 255;
+            }
+        }
+        fieldPG.updatePixels();
+        fieldIter = 0;
+        fieldClock = 0;
+    }
+
+    function advanceField() {
+        fieldPG.loadPixels();
+        const px = fieldPG.pixels;
+        const src = px.slice();
+        for (let y = 0; y < FIELD_N; y++) {
+            for (let x = 0; x < FIELD_N; x++) {
+                const nx = (2 * x + y) % FIELD_N;
+                const ny = (x + y) % FIELD_N;
+                const s = 4 * (y * FIELD_N + x), d = 4 * (ny * FIELD_N + nx);
+                px[d] = src[s]; px[d + 1] = src[s + 1]; px[d + 2] = src[s + 2]; px[d + 3] = 255;
+            }
+        }
+        fieldPG.updatePixels();
+        fieldIter++;
+    }
+
+    function buildDust() {
+        dust = [];
+        const n = Math.round(params.dustDensity);
+        for (let i = 0; i < n; i++) {
+            dust.push({
+                x: (fxRng() - 0.5) * (WELL_W + 340),
+                y: (fxRng() - 0.5) * (WELL_H + 260),
+                z: (fxRng() - 0.5) * 560 + 40,
+                s: 1.8 + fxRng() * 3.2,
+                vy: -(4 + fxRng() * 11),
+                ph: fxRng() * Math.PI * 2,
+                sw: 0.25 + fxRng() * 0.9
+            });
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Piece logic
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function nextFromBag() {
+        if (!bag.length) {
+            bag = [0, 1, 2, 3, 4, 5, 6];
+            for (let i = bag.length - 1; i > 0; i--) {   // seeded Fisher-Yates
+                const j = Math.floor(bagRng() * (i + 1));
+                [bag[i], bag[j]] = [bag[j], bag[i]];
+            }
+        }
+        return bag.pop();
+    }
+
+    function spawnPiece(type) {
+        const t = (type === undefined) ? queue.shift() : type;
+        if (type === undefined) queue.push(nextFromBag());
+        const s = SHAPES[PIECES[t].id];
+        active = { t, rot: 0, x: s.sx, y: s.sy, fall: 0 };
+        grounded = false; lockTimer = 0; lockResets = 0;
+        lastMoveWasRotate = false;
+        // The cat beside the well becomes this piece's cat, crossfading its coat.
+        if (catIdent.cur !== t) { catIdent.prev = catIdent.cur; catIdent.cur = t; catIdent.k = 0; }
+        catFire('spawn');
+        if (collides(active.x, active.y, active.rot)) {
+            state = 'over';
+            catFire('gameover');
+            showCenter(true, 'THE CATS WIN', 'PRESS R FOR A NEW DESCENT');
+        }
+    }
+
+    function cellsOf(p) { return STATES[p.t][p.rot]; }
+
+    function collides(px, py, rot, t) {
+        const cells = STATES[t === undefined ? active.t : t][rot];
+        for (const [cx, cy] of cells) {
+            const x = px + cx, y = py + cy;
+            if (x < 0 || x >= COLS || y >= ROWS) return true;
+            if (y >= 0 && board[y][x] !== -1) return true;
+        }
+        return false;
+    }
+
+    function tryMove(dx, dy) {
+        if (collides(active.x + dx, active.y + dy, active.rot)) return false;
+        active.x += dx; active.y += dy;
+        lastMoveWasRotate = false;
+        touchLock();
+        return true;
+    }
+
+    function tryRotate(dir) {
+        const from = active.rot, to = (active.rot + (dir > 0 ? 1 : 3)) % 4;
+        const id = PIECES[active.t].id;
+        if (id === 'O') return false;
+        const table = (id === 'I') ? KICKS_I : KICKS_JLSTZ;
+        const kicks = table['' + from + to];
+        for (let k = 0; k < kicks.length; k++) {
+            const [kx, ky] = kicks[k];
+            if (!collides(active.x + kx, active.y + ky, to)) {
+                active.x += kx; active.y += ky; active.rot = to;
+                lastMoveWasRotate = true; lastKickIndex = k;
+                rotAnim = 1; rotDir = dir;
+                touchLock();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Lock delay with a capped number of move resets — standard, and the
+    // reason a piece can be nudged into a gap at the last moment.
+    function touchLock() {
+        if (grounded && lockResets < LOCK_RESETS) { lockTimer = 0; lockResets++; }
+    }
+
+    function ghostY() {
+        let y = active.y;
+        while (!collides(active.x, y + 1, active.rot)) y++;
+        return y;
+    }
+
+    function hardDrop() {
+        const gy = ghostY();
+        const dist = gy - active.y;
+        score += dist * 2;
+        active.y = gy;
+        shake = Math.min(1, 0.28 + dist * 0.035);
+        shakeSeed = fxRng() * 1000;
+        catFire('harddrop', shake);   // cat and camera shake agree by construction
+        lockPiece(dist);
+    }
+
+    function doHold() {
+        if (holdUsed) return;
+        holdUsed = true;
+        const cur = active.t;
+        if (hold === null) { hold = cur; spawnPiece(); }
+        else { const h = hold; hold = cur; spawnPiece(h); }
+        rotAnim = 1; rotDir = 1;
+    }
+
+    // ponytail: 3-corner T-spin, no mini/full distinction. Add the front-corner
+    // check if exact guideline scoring ever matters.
+    function isTSpin() {
+        if (PIECES[active.t].id !== 'T' || !lastMoveWasRotate) return false;
+        const corners = [[0, 0], [2, 0], [0, 2], [2, 2]];
+        let filled = 0;
+        for (const [cx, cy] of corners) {
+            const x = active.x + cx, y = active.y + cy;
+            if (x < 0 || x >= COLS || y >= ROWS || (y >= 0 && board[y][x] !== -1)) filled++;
+        }
+        return filled >= 3;
+    }
+
+    function lockPiece(dropDist) {
+        const tspin = isTSpin();
+        catLockCount++;             // the cat resettles onto the other haunch
+        for (const [cx, cy] of cellsOf(active)) {
+            const x = active.x + cx, y = active.y + cy;
+            if (y >= 0 && y < ROWS) {
+                board[y][x] = active.t;
+                bjit[y][x] = fxRng() * 2 - 1;
+                squash.push({ x, y, t: 1, amp: Math.min(1, 0.4 + (dropDist || 0) * 0.05) });
+            }
+        }
+
+        const full = [];
+        for (let r = 0; r < ROWS; r++) {
+            if (board[r].every(v => v !== -1)) full.push(r);
+        }
+
+        if (full.length) {
+            clearRows = full;
+            clearT = 0;
+            state = 'clearing';
+            burst(full);
+            shake = Math.max(shake, 0.35 + full.length * 0.18);
+            shakeSeed = fxRng() * 1000;
+            flash = 1;
+            awardLines(full.length, tspin);
+        } else {
+            if (tspin) { score += 100 * level; toast('SQUEEZE', PIECES[active.t]); }
+            catFire(tspin ? 'tspin' : 'lock');
+            combo = -1;
+            active = null;
+            holdUsed = false;
+            spawnPiece();
+        }
+    }
+
+    function awardLines(n, tspin) {
+        const base = tspin ? [0, 800, 1200, 1600, 1600][n] : [0, 100, 300, 500, 800][n];
+        const hard = (n === 4 || tspin);
+        let pts = base * level;
+        if (hard && backToBack) pts = Math.floor(pts * 1.5);
+        combo++;
+        if (combo > 0) pts += 50 * combo * level;
+        score += pts;
+        lines += n;
+        backToBack = hard;
+
+        const names = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS'];
+        let label = tspin ? 'SQUEEZE ×' + n : names[n];
+        if (combo > 0) label += '  ·  ' + (combo + 1) + ' CHAIN';
+        toast(label, PIECES[active.t]);
+
+        if (tspin) catFire('tspin');
+        else if (n >= 4) catFire('tetris');
+        else { const f = catFire('clear'); if (f) f.n = n; }
+
+        const nl = Math.max(1, Math.floor(lines / 10) + Math.round(params.startLevel));
+        if (nl !== level) catFire('levelup');
+        level = nl;
+    }
+
+    function burst(rows) {
+        const per = Math.round(params.burstParticles);
+        if (!per) return;
+        for (const r of rows) {
+            for (let c = 0; c < COLS; c++) {
+                const t = board[r][c];
+                if (t === -1) continue;
+                const col = PIECES[t].coat, eye = PIECES[t].eye;
+                for (let i = 0; i < per; i++) {
+                    if (particles.length > 900) break;
+                    const useEye = fxRng() < 0.22;
+                    particles.push({
+                        x: cellX(c) + (fxRng() - 0.5) * CELL,
+                        y: cellY(r) + (fxRng() - 0.5) * CELL,
+                        z: (fxRng() - 0.5) * CELL,
+                        vx: (fxRng() - 0.5) * 13,
+                        vy: -(fxRng() * 9 + 1.5),
+                        vz: (fxRng() - 0.5) * 11,
+                        s: 2 + fxRng() * 6,
+                        rx: fxRng() * 6, ry: fxRng() * 6,
+                        sp: (fxRng() - 0.5) * 0.34,
+                        life: 1,
+                        decay: 0.008 + fxRng() * 0.014,
+                        col: useEye ? eye : col
+                    });
+                }
+            }
+        }
+    }
+
+    function finishClear() {
+        clearRows.sort((a, b) => a - b);
+        for (const r of clearRows) {
+            board.splice(r, 1); bjit.splice(r, 1);
+            board.unshift(new Array(COLS).fill(-1));
+            bjit.unshift(new Array(COLS).fill(0));
+        }
+        clearRows = [];
+        state = 'play';
+        active = null;
+        holdUsed = false;
+        spawnPiece();
+    }
+
+    // Guideline gravity curve.
+    function dropInterval() {
+        const l = Math.min(level, 20);
+        return Math.max(18, 1000 * Math.pow(0.8 - (l - 1) * 0.007, l - 1));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Update
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function updateGame(dt) {
+        // Auto-shift
+        if (dasDir !== 0) {
+            dasTimer += dt;
+            if (dasTimer >= DAS) {
+                arrTimer += dt;
+                while (arrTimer >= ARR) { arrTimer -= ARR; tryMove(dasDir, 0); }
+            }
+        }
+        // Soft drop
+        if (keyIsDown(40) && !inputFocused()) {
+            softTimer += dt;
+            while (softTimer >= SOFT_INTERVAL) {
+                softTimer -= SOFT_INTERVAL;
+                if (tryMove(0, 1)) score += 1;
+            }
+        }
+
+        if (!active) return;
+
+        grounded = collides(active.x, active.y + 1, active.rot);
+
+        if (grounded) {
+            lockTimer += dt;
+            if (lockTimer >= LOCK_DELAY) lockPiece(0);
+        } else {
+            lockTimer = 0;
+            dropTimer += dt;
+            const iv = dropInterval();
+            while (dropTimer >= iv) {
+                dropTimer -= iv;
+                if (!tryMove(0, 1)) break;
+            }
+        }
+    }
+
+    function updateEffects(dt) {
+        const f = dt / 16.667;
+
+        rotAnim = Math.max(0, rotAnim - 0.085 * f);
+        flash = Math.max(0, flash - 0.06 * f);
+        shake = Math.max(0, shake - 0.055 * f);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.vy += 0.55 * f;       // gravity
+            p.vx *= 0.985; p.vz *= 0.985;
+            p.x += p.vx * f; p.y += p.vy * f; p.z += p.vz * f;
+            p.rx += p.sp * f; p.ry += p.sp * 0.7 * f;
+            p.life -= p.decay * f;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = squash.length - 1; i >= 0; i--) {
+            squash[i].t -= 0.055 * f;
+            if (squash[i].t <= 0) squash.splice(i, 1);
+        }
+
+        const top = -WELL_H / 2 - 140;
+        for (const d of dust) {
+            d.y += d.vy * 0.02 * f;
+            d.x += Math.sin(frameCount * 0.006 + d.ph) * 0.22 * f;
+            if (d.y < top) { d.y = WELL_H / 2 + 140; d.x = (fxRng() - 0.5) * (WELL_W + 620); }
+        }
+
+        yaw += (yawTarget - yaw) * 0.09 * f;
+
+        // Arnold's field advance — faster with turbulence, never at all at zero.
+        if (params.fieldTurbulence > 0) {
+            fieldClock += dt;
+            // Slow on purpose: the coat should stay legible for a long while and
+            // dissolve over minutes, not seconds.
+            const iv = 9000 - params.fieldTurbulence * 690;
+            if (fieldClock >= iv) { fieldClock = 0; advanceField(); }
+        }
+
+        if (state === 'clearing') {
+            clearT += dt;
+            if (clearT >= CLEAR_MS) finishClear();
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Render
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function cellX(c) { return -WELL_W / 2 + (c + 0.5) * CELL; }
+    function cellY(r) { return -WELL_H / 2 + (r - HIDDEN + 0.5) * CELL; }
+
+    // The hour advances with the level: dawn → noon → dusk → night, cycling.
+    const HOURS = [
+        [255, 248, 232],  // noon — level 1 stays neutral so the coats read true
+        [255, 210, 168],  // dusk
+        [154, 178, 224],  // night
+        [255, 224, 190]   // dawn
+    ];
+    function hourTint() { return HOURS[(level - 1) % 4]; }
+
+    function draw() {
+        const dt = Math.min(deltaTime, 50);
+
+        if (state === 'play') updateGame(dt);
+        updateEffects(dt);
+        catUpdate(dt);
+
+        const voidC = color(params.colorPalette[1]);
+        background(red(voidC), green(voidC), blue(voidC));
+
+        perspective(FOV, width / height, 10, 9000);
+        camera(0, 0, params.camDist, 0, 0, 0, 0, 1, 0);
+
+        const sx = shake ? (noise(shakeSeed, frameCount * 0.55) - 0.5) * 46 * shake * shake : 0;
+        const sy = shake ? (noise(shakeSeed + 99, frameCount * 0.55) - 0.5) * 46 * shake * shake : 0;
+        translate(sx, sy, 0);
+
+        drawBackdrop();
+
+        rotateX(params.camTilt);   // positive tilts the mouth toward us: we look down into the well
+        rotateY(yaw);
+
+        setupLights();
+        drawWell();
+        drawStack();
+        if (active && state === 'play') { drawGhost(); drawActive(); }
+        if (state === 'clearing') drawClearing();
+        drawPreviews();
+        drawParticles();
+        drawDust();
+        drawCat();
+
+        updateHUD();
+    }
+
+    function drawBackdrop() {
+        if (!fieldPG) return;
+        const W = 5200, H = 3900;
+        push();
+        translate(0, 0, -2400);
+        noStroke();
+        texture(fieldPG);
+        plane(W, H);
+        // Tint the coat, then veil it down to the requested intensity.
+        const t = color(params.colorPalette[2]);
+        const v = color(params.colorPalette[1]);
+        push();
+        translate(0, 0, 8);
+        fill(red(t), green(t), blue(t), 58);
+        plane(W, H);
+        pop();
+        push();
+        translate(0, 0, 16);
+        fill(red(v), green(v), blue(v), 245 * (1 - params.fieldIntensity * 0.85));
+        plane(W, H);
+        pop();
+        pop();
+    }
+
+    function setupLights() {
+        const lamp = color(params.colorPalette[0]);
+        const hr = hourTint();
+        // Purr: a low-amplitude periodic envelope on the key light.
+        const purr = 1 + params.purrDepth * 0.13 * Math.sin(frameCount * 0.26)
+                       + params.purrDepth * 0.05 * Math.sin(frameCount * 0.83);
+        const boost = 1 + flash * 1.4;
+
+        ambientLight(50 * boost, 50 * boost, 58 * boost);
+        // Key: the window. Sharp, from high left — the light a cat follows.
+        // Kept dominant and near-neutral so five real coats stay recognisable.
+        directionalLight(hr[0] * 0.70 * boost, hr[1] * 0.70 * boost, hr[2] * 0.70 * boost, -0.5, 0.55, -0.67);
+        // Lamp: close, warm, breathing with the purr. Accent only — turn it up and
+        // every cat goes ginger.
+        pointLight(
+            red(lamp) * 0.52 * purr * boost,
+            green(lamp) * 0.52 * purr * boost,
+            blue(lamp) * 0.52 * purr * boost,
+            -WELL_W * 0.35, -WELL_H * 0.5, 760
+        );
+        // Cool bounce from the floor, so shadow sides aren't dead black.
+        pointLight(hr[0] * 0.16, hr[1] * 0.18, hr[2] * 0.34, WELL_W * 0.9, WELL_H * 0.75, 520);
+        // Fill across the mouth, so the hold/next minis aren't left in the dark.
+        pointLight(hr[0] * 0.26, hr[1] * 0.26, hr[2] * 0.26, 0, -WELL_H * 0.55, 1100);
+    }
+
+    function drawWell() {
+        const d = CELL, back = d * 0.75;
+
+        // Back wall — dark and slightly translucent, so the field breathes through
+        push();
+        translate(0, 0, -back);
+        noStroke();
+        fill(16, 16, 22, 205);
+        specularMaterial(24);
+        shininess(8);
+        plane(WELL_W, WELL_H);
+        pop();
+
+        // The lattice itself
+        push();
+        translate(0, 0, -back + 1);
+        stroke(255, 255, 255, 26);
+        strokeWeight(1);
+        for (let c = 1; c < COLS; c++) {
+            const x = -WELL_W / 2 + c * CELL;
+            line(x, -WELL_H / 2, 0, x, WELL_H / 2, 0);
+        }
+        for (let r = 1; r < VIS; r++) {
+            const y = -WELL_H / 2 + r * CELL;
+            line(-WELL_W / 2, y, 0, WELL_W / 2, y, 0);
+        }
+        noStroke();
+        pop();
+
+        // Inner side + floor walls: the depth cue that makes this a box, not a picture
+        const wall = (x, y, w, h, dz) => {
+            push();
+            translate(x, y, -back / 2 + d * 0.1);
+            fill(30, 29, 36);
+            specularMaterial(90);
+            shininess(18);
+            box(w, h, dz);
+            pop();
+        };
+        wall(-WELL_W / 2 - 5, 0, 10, WELL_H, back + d);
+        wall(WELL_W / 2 + 5, 0, 10, WELL_H, back + d);
+        wall(0, WELL_H / 2 + 5, WELL_W, 10, back + d);
+
+        // Lit lip along the mouth of the well
+        push();
+        translate(0, WELL_H / 2 + 12, d * 0.55);
+        fill(214, 208, 196);
+        specularMaterial(220);
+        shininess(64);
+        box(WELL_W + 34, 7, 10);
+        pop();
+        for (const sx of [-1, 1]) {
+            push();
+            translate(sx * (WELL_W / 2 + 12), 0, d * 0.55);
+            fill(214, 208, 196);
+            specularMaterial(220);
+            shininess(64);
+            box(7, WELL_H + 24, 10);
+            pop();
+        }
+    }
+
+    function blockColor(t, j) {
+        const c = PIECES[t].coat;
+        const k = 1 + j * params.furJitter;
+        return [
+            Math.max(0, Math.min(255, c[0] * k)),
+            Math.max(0, Math.min(255, c[1] * k)),
+            Math.max(0, Math.min(255, c[2] * k))
+        ];
+    }
+
+    function drawBlock(x, y, t, j, opts) {
+        const o = opts || {};
+        const s = CELL * 0.92 * (o.scale || 1);
+        const eye = PIECES[t].eye;
+        const col = o.color || blockColor(t, j || 0);
+
+        push();
+        translate(x, y, o.z || 0);
+        if (o.rotY) rotateY(o.rotY);
+        scale(o.sx || 1, o.sy || 1, o.sz || 1);
+
+        fill(col[0], col[1], col[2]);
+        specularMaterial(o.spec === undefined ? 150 : o.spec);
+        shininess(o.shine === undefined ? 24 : o.shine);
+        // The eye becomes the rim, so seven muted coats stay legible at a glance.
+        // Tapetum lucidum: the darker the coat, the brighter the eye — which is
+        // both true of cats and the only thing that keeps Sophie visible.
+        const lum = (col[0] * 0.30 + col[1] * 0.59 + col[2] * 0.11) / 255;
+        const rim = Math.min(255, (o.rim === undefined ? 120 : o.rim) * (1 + (1 - lum) * 1.15));
+        stroke(eye[0], eye[1], eye[2], rim);
+        strokeWeight(1.4);
+        box(s, s, s);
+        pop();
+    }
+
+    function drawStack() {
+        for (let r = HIDDEN; r < ROWS; r++) {
+            if (clearRows.includes(r)) continue;
+            for (let c = 0; c < COLS; c++) {
+                const t = board[r][c];
+                if (t === -1) continue;
+                const sq = squash.find(s => s.x === c && s.y === r);
+                let sy = 1, sxz = 1;
+                if (sq) {
+                    // A cat does not stop, it absorbs: decaying elastic response.
+                    const e = sq.t * sq.t * Math.cos(sq.t * Math.PI * 2.2);
+                    sy = 1 - 0.34 * e * sq.amp;
+                    sxz = 1 + 0.16 * e * sq.amp;
+                }
+                drawBlock(cellX(c), cellY(r) + (1 - sy) * CELL * 0.46, t, bjit[r][c],
+                    { sy, sx: sxz, sz: sxz });
+            }
+        }
+    }
+
+    function drawClearing() {
+        const k = clearT / CLEAR_MS;
+        const ease = 1 - Math.pow(1 - k, 3);
+        for (const r of clearRows) {
+            for (let c = 0; c < COLS; c++) {
+                const t = board[r][c];
+                if (t === -1) continue;
+                const base = blockColor(t, bjit[r][c]);
+                const w = 1 - ease;
+                drawBlock(cellX(c), cellY(r), t, bjit[r][c], {
+                    sy: Math.max(0.02, 1 - ease),
+                    sx: 1 + ease * 0.25,
+                    sz: 1 + ease * 0.25,
+                    color: [
+                        base[0] + (255 - base[0]) * (1 - k) * 0.9,
+                        base[1] + (255 - base[1]) * (1 - k) * 0.9,
+                        base[2] + (255 - base[2]) * (1 - k) * 0.9
+                    ],
+                    rim: 220 * w,
+                    spec: 255, shine: 60
+                });
+            }
+        }
+    }
+
+    function drawGhost() {
+        const gy = ghostY();
+        if (gy === active.y) return;
+        const eye = PIECES[active.t].eye;
+        push();
+        noFill();
+        stroke(eye[0], eye[1], eye[2], 120);
+        strokeWeight(1.6);
+        for (const [cx, cy] of cellsOf(active)) {
+            const r = gy + cy;
+            if (r < HIDDEN) continue;
+            push();
+            translate(cellX(active.x + cx), cellY(r), 0);
+            box(CELL * 0.84);
+            pop();
+        }
+        // Whiskers: the vibrissae that measure the gap before the body commits.
+        stroke(eye[0], eye[1], eye[2], 46);
+        for (const [cx, cy] of cellsOf(active)) {
+            const x = cellX(active.x + cx);
+            line(x, cellY(active.y + cy), 0, x, cellY(gy + cy), 0);
+        }
+        pop();
+        noStroke();
+    }
+
+    function drawActive() {
+        // The righting reflex: tuck, sweep, extend. Not a hinge.
+        const a = rotAnim;
+        const tuck = 1 - 0.19 * Math.sin(a * Math.PI);
+        const swing = -rotDir * a * a * (Math.PI / 2) * (1 - a * 0.18);
+
+        // piece centre in world space
+        let mnx = 9, mxx = -9, mny = 9, mxy = -9;
+        for (const [cx, cy] of cellsOf(active)) {
+            mnx = Math.min(mnx, cx); mxx = Math.max(mxx, cx);
+            mny = Math.min(mny, cy); mxy = Math.max(mxy, cy);
+        }
+        const ccx = cellX(active.x + (mnx + mxx) / 2);
+        const ccy = cellY(active.y + (mny + mxy) / 2);
+
+        const lockGlow = grounded ? Math.min(1, lockTimer / LOCK_DELAY) : 0;
+
+        push();
+        translate(ccx, ccy, 0);
+        rotateZ(swing);
+        scale(tuck);
+        translate(-ccx, -ccy, 0);
+        for (const [cx, cy] of cellsOf(active)) {
+            const r = active.y + cy;
+            if (r < HIDDEN) continue;
+            const base = blockColor(active.t, 0);
+            drawBlock(cellX(active.x + cx), cellY(r), active.t, 0, {
+                color: [
+                    base[0] + (255 - base[0]) * lockGlow * 0.35,
+                    base[1] + (255 - base[1]) * lockGlow * 0.35,
+                    base[2] + (255 - base[2]) * lockGlow * 0.35
+                ],
+                rim: 130 + lockGlow * 110,
+                spec: 200, shine: 40,
+                z: 2
+            });
+        }
+        pop();
+    }
+
+    function drawMini(t, ox, oy, s) {
+        const cells = STATES[t][0];
+        let mnx = 9, mxx = -9, mny = 9, mxy = -9;
+        for (const [cx, cy] of cells) {
+            mnx = Math.min(mnx, cx); mxx = Math.max(mxx, cx);
+            mny = Math.min(mny, cy); mxy = Math.max(mxy, cy);
+        }
+        const w = (mxx - mnx + 1), h = (mxy - mny + 1);
+        push();
+        translate(ox, oy, 0);
+        rotateY(Math.sin(frameCount * 0.012 + t) * 0.28);
+        for (const [cx, cy] of cells) {
+            drawBlock(
+                (cx - mnx - (w - 1) / 2) * CELL * s,
+                (cy - mny - (h - 1) / 2) * CELL * s,
+                t, 0, { scale: s, spec: 170, shine: 30 }
+            );
+        }
+        pop();
+    }
+
+    function drawPreviews() {
+        const hx = -WELL_W / 2 - 190;
+        const nx = WELL_W / 2 + 190;
+        if (hold !== null) drawMini(hold, hx, -WELL_H / 2 + 110, holdUsed ? 0.42 : 0.5);
+        for (let i = 0; i < 3 && i < queue.length; i++) {
+            drawMini(queue[i], nx, -WELL_H / 2 + 110 + i * 150, 0.5 - i * 0.07);
+        }
+    }
+
+    function drawParticles() {
+        noStroke();
+        for (const p of particles) {
+            push();
+            translate(p.x, p.y, p.z);
+            rotateX(p.rx); rotateY(p.ry);
+            const a = Math.max(0, Math.min(1, p.life));
+            fill(p.col[0], p.col[1], p.col[2], 255 * a);
+            specularMaterial(120);
+            box(p.s * (0.4 + a * 0.6));
+            pop();
+        }
+    }
+
+    function drawDust() {
+        const lamp = color(params.colorPalette[0]);
+        push();
+        noStroke();
+        for (const d of dust) {
+            const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(frameCount * 0.03 * d.sw + d.ph));
+            push();
+            translate(d.x, d.y, d.z);
+            fill(red(lamp), green(lamp), blue(lamp), 72 * tw);
+            box(d.s);
+            pop();
+        }
+        pop();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // THE CAT
+    //
+    // A procedural cat sits beside the well and IS the cat of the falling piece
+    // — the animal you can see is the animal whose coat is coming down. It is
+    // built only from p5 primitives, is a pure function of time and game state
+    // (no RNG in the draw path), and costs ~50 primitives a frame.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // Marking tones per piece, derived from the coat/eye values in PIECES.
+    // Same order as PIECES, so CATS[active.t] is always the right animal.
+    const CATS = [
+        { coat:[154,167,180], eye:[196,214,122], dark:[118,131,146],
+          bib:[226,229,232], paw:[228,230,233], face:[168,180,192], muzz:[224,227,231],
+          mask:null, nose:[226,168,176], ear:[214,176,180], patch:null, ruff:1.30, fluff:1.50, tipDark:false },
+        { coat:[ 92,110,131], eye:[196,214,122], dark:[ 62, 78, 98],
+          bib:[178,190,204], paw:[186,196,208], face:[104,122,142], muzz:[176,188,202],
+          mask:null, nose:[196,142,152], ear:[168,132,142], patch:null, ruff:1.30, fluff:1.50, tipDark:false },
+        { coat:[196,142, 76], eye:[224,168, 66], dark:[148,100, 50],
+          bib:[230,204,158], paw:[214,180,132], face:[206,154, 88], muzz:[228,202,158],
+          mask:null, nose:[204,140,116], ear:[212,150,132], patch:[150,102,52], ruff:0.96, fluff:1.00, tipDark:true },
+        { coat:[133,106, 74], eye:[224,168, 66], dark:[ 90, 70, 48],
+          bib:[188,164,128], paw:[150,124, 92], face:[142,114, 80], muzz:[186,162,126],
+          mask:null, nose:[176,124,104], ear:[178,136,120], patch:[92,72,50], ruff:1.04, fluff:1.08, tipDark:true },
+        { coat:[ 72, 71, 84], eye:[233,226, 78], dark:[ 44, 43, 54],
+          bib:[246,246,242], paw:[246,246,242], face:[ 64, 63, 76], muzz:[240,240,236],
+          mask:null, nose:[ 58, 54, 60], ear:[112, 96,106], patch:null, ruff:0.84, fluff:0.90, tipDark:false },
+        { coat:[181,166,171], eye:[128,192,107], dark:[136,122,130],
+          bib:[240,238,234], paw:[240,238,234], face:[188,172,176], muzz:[238,236,232],
+          mask:null, nose:[224,166,172], ear:[224,182,166], patch:[226,186,152], ruff:1.14, fluff:1.18, tipDark:false },
+        { coat:[236,233,224], eye:[184,193,107], dark:[104,102,100],
+          bib:[244,242,236], paw:[244,242,236], face:[236,233,224], muzz:[244,242,236],
+          mask:[50,48,52], nose:[228,170,176], ear:[196,150,158], patch:[104,102,100], ruff:1.00, fluff:1.02, tipDark:true }
+    ];
+
+    // Rig constants, cat-local: origin on the floor, y DOWN, +z is the cat's front.
+    const CAT_ROOT = [-436, 408, 150];
+    const CAT_NOMINAL_H = 276;
+    // Body sits three-quarter to the camera rather than square-on to the well.
+    // Aiming the body at the well (~1.95 rad) is geometrically honest and shows
+    // the viewer the back of its head; the head leads instead.
+    const CAT_BODY_YAW = 0.62, CAT_HEAD_YAW_REST = 0.34;
+    const CAT_PIVOT_Y = CAT_ROOT[1] - 237;
+
+    const SPINE_A = [-0.26, -0.18, -0.10, 0.30];
+    const SPINE_L = [42, 40, 38, 28];
+    const PELVIS  = [0, -70, -16];
+    const TAIL_N = 9, TAIL_SEG = 20;
+    const TAIL_ROOT = [0, -100, -46];
+    const TAIL_D0 = [0, -0.25, -0.9682];
+    const TAIL_BX = [0.28, 0.40, 0.42, 0.44, 0.44, 0.42, 0.42, 0.42, 0.44];
+    const TAIL_BY = [0.18, 0.14, 0.06, 0.00, 0.00, 0.00, 0.00, 0.05, 0.06];
+    const EYE_P = [16.5, -19, 31], EYE_R = 7.5;
+    const PUP_P = [19.8, -20.0, 36.4];
+    const EYE_TURN = 0.52;
+
+    const catClamp = (v, a, b) => v < a ? a : v > b ? b : v;
+    const catMix = (a, b, k) => [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k];
+
+    // Deterministic hash — the saccade targets must be stable, so no random().
+    function hash1(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+    // Stepped target with a snap ease. This is what stops the head reading as
+    // something floating on a sine wave.
+    function saccade(t, period, off) {
+        const i = Math.floor(t / period), u = (t - i * period) / period;
+        const a = hash1(i + off), b = hash1(i + 1 + off);
+        return a + (b - a) * (1 - Math.pow(1 - Math.min(1, u * 4.2), 3));
+    }
+
+    // Orient a primitive's local +y onto the unit vector u.
+    function alignY(ux, uy, uz) {
+        rotateY(Math.atan2(ux, uz));
+        rotateX(Math.acos(catClamp(uy, -1, 1)));
+    }
+
+    // p5's cone apex sits at +h/2, which with y-down points DOWN the screen.
+    // Flip it and put the base at the origin so an ear grows h units upward.
+    function coneUp(r, h, dx) {
+        push(); rotateX(Math.PI); translate(0, h / 2, 0); cone(r, h, dx, 1, true); pop();
+    }
+
+    function fur(c, spec, shine) {
+        fill(c[0], c[1], c[2]);
+        specularMaterial(spec === undefined ? 30 : spec);
+        shininess(shine === undefined ? 5 : shine);
+    }
+
+    // ── Reaction system ────────────────────────────────────────────────────
+    // Every envelope is 0 at u=0 and u=1, so expiry is a no-op and there is no
+    // return-to-idle logic: idle is simply what is left. The two modal ones
+    // (gameover, pause) hold at 1 instead.
+    const CAT_FX = {
+        spawn:    { dur: 420,  rank: 25 },
+        harddrop: { dur: 520,  rank: 70 },
+        lock:     { dur: 340,  rank: 30 },
+        clear:    { dur: 700,  rank: 60 },
+        tetris:   { dur: 1400, rank: 80 },
+        tspin:    { dur: 1600, rank: 55 },
+        levelup:  { dur: 2200, rank: 50 },
+        gameover: { dur: 1800, rank: 100, hold: true },
+        pause:    { dur: 900,  rank: 90,  hold: true }
+    };
+
+    let catFx = [];
+    let catClock = 0;            // seconds; advanced by deltaTime, not millis()
+    let catLockCount = 0;
+    let catIdent = { cur: 0, prev: 0, k: 1 };
+    let catTailPhase = 0, catBreathPhase = 0;
+    let catSpr = { hy:0, hyv:0, hp:0, hpv:0, bp:0, bpv:0, w:0, wv:0,
+                   hip:0, hipv:0, tf:1, tfv:0, ta:1, tav:0, br:1, brv:0 };
+
+    function catFire(id, amp) {
+        const d = CAT_FX[id];
+        if (!d) return null;
+        const prev = catFx.find(f => f.id === id);
+        let a = amp === undefined ? 1 : amp;
+        if (prev) {
+            // Same-kind retrigger stacks slightly rather than resetting flat.
+            a = Math.min(1.6, a * (1 + 0.35 * (1 - prev.u)));
+            catFx.splice(catFx.indexOf(prev), 1);
+        }
+        const f = { id, t0: catClock, dur: d.dur / 1000, rank: d.rank, hold: !!d.hold, amp: a, u: 0 };
+        catFx.push(f);
+        return f;
+    }
+
+    function catStop(id) { catFx = catFx.filter(f => f.id !== id); }
+
+    function catReset() {
+        catFx = []; catClock = 0; catLockCount = 0;
+        catTailPhase = 0; catBreathPhase = 0;
+        catIdent = { cur: active ? active.t : 0, prev: active ? active.t : 0, k: 1 };
+        catSpr = { hy:0, hyv:0, hp:0, hpv:0, bp:0, bpv:0, w:0, wv:0,
+                   hip:0, hipv:0, tf:1, tfv:0, ta:1, tav:0, br:1, brv:0 };
+    }
+
+    // Every envelope clamps its own u. A fractional power of a negative base is
+    // NaN, and one NaN anywhere in the stack silently deletes the whole cat —
+    // so the guard lives here, once, rather than at each of the call sites.
+    const envAD   = (u, a) => { u = catClamp(u, 0, 1);
+        return u < a ? Math.pow(u / a, 0.55) : Math.pow((1 - u) / (1 - a), 1.6); };
+    const envRing = u => { u = catClamp(u, 0, 1);
+        return Math.exp(-3.4 * u) * Math.sin(7.6 * u) / 0.546; };
+    const envTilt = u => { u = catClamp(u, 0, 1);
+        return u < 0.55 ? (1 - Math.exp(-5.2 * u)) / (1 - Math.exp(-2.86))
+                        : Math.exp(-4.4 * (u - 0.55)); };
+    const envOut  = (u, k) => 1 - Math.pow(1 - catClamp(u, 0, 1), k);
+
+    // Critically damped spring, velocity first (stable for omega*dt <= 1).
+    function spring(q, v, target, om, dt, zeta) {
+        const z = zeta === undefined ? 1 : zeta;
+        v += (om * om * (target - q) - 2 * z * om * v) * dt;
+        return [q + v * dt, v];
+    }
+
+    // Where the cat is looking: the falling piece, the row being cleared, or nothing.
+    function catGazeTarget() {
+        if (state === 'over') return null;
+        if (state === 'clearing' && clearRows.length) {
+            let s = 0;
+            for (const r of clearRows) s += cellY(r);
+            return [0, s / clearRows.length];
+        }
+        if (!active) return null;
+        let mnx = 9, mxx = -9, mny = 9, mxy = -9;
+        for (const [cx, cy] of cellsOf(active)) {
+            mnx = Math.min(mnx, cx); mxx = Math.max(mxx, cx);
+            mny = Math.min(mny, cy); mxy = Math.max(mxy, cy);
+        }
+        // A piece still in the hidden rows isn't drawn; without this clamp the
+        // cat stares at empty space above the well every time one spawns.
+        return [cellX(active.x + (mnx + mxx) / 2),
+                Math.max(cellY(active.y + (mny + mxy) / 2), cellY(HIDDEN))];
+    }
+
+    function catUpdate(dt) {
+        const s = Math.min(dt, 50) / 1000;
+        catClock += s;
+
+        for (let i = catFx.length - 1; i >= 0; i--) {
+            const f = catFx[i];
+            f.u = (catClock - f.t0) / f.dur;
+            if (f.u >= 1) { if (f.hold) f.u = 1; else catFx.splice(i, 1); }
+        }
+        if (catIdent.k < 1) catIdent.k = Math.min(1, catIdent.k + s / 0.26);
+
+        // Gaze
+        const T = catGazeTarget();
+        let yawT = 0, pitchT = 0, wT = 0;
+        if (T && state !== 'paused') {
+            const dx = T[0] - CAT_ROOT[0], dz = -CAT_ROOT[2];
+            const rho = Math.hypot(dx, dz);
+            const theta = Math.atan2(-(T[1] - CAT_PIVOT_Y), rho);
+            // Yaw is remapped rather than absolute — see CAT_BODY_YAW above.
+            yawT = catClamp((T[0] / (WELL_W / 2)) * 0.30, -0.34, 0.34);
+            pitchT = catClamp(0.52 * theta, -0.27, 0.44);
+            wT = 1;
+        }
+        // Main sequence: big moves are fast, small ones lazy.
+        const gap = Math.abs(yawT - catSpr.hy);
+        const omY = 7.2 + 7.0 * Math.min(1, gap / 0.34);
+        [catSpr.hy, catSpr.hyv] = spring(catSpr.hy, catSpr.hyv, yawT, omY, s);
+        [catSpr.hp, catSpr.hpv] = spring(catSpr.hp, catSpr.hpv, pitchT, 8.6, s);
+        [catSpr.bp, catSpr.bpv] = spring(catSpr.bp, catSpr.bpv, catClamp(0.14 * pitchT / 0.52, -0.045, 0.115), 3.4, s);
+        [catSpr.w,  catSpr.wv]  = spring(catSpr.w,  catSpr.wv,  wT, 4.0, s);
+        [catSpr.hip, catSpr.hipv] = spring(catSpr.hip, catSpr.hipv, (catLockCount % 2 ? 2.2 : -2.2), 4.5, s);
+
+        // Combo agitation, as springs so the tail never snaps phase.
+        const ck = catClamp(Math.max(0, combo), 0, 8) / 8;
+        [catSpr.tf, catSpr.tfv] = spring(catSpr.tf, catSpr.tfv, 1 + 1.85 * ck, 3.2, s);
+        [catSpr.ta, catSpr.tav] = spring(catSpr.ta, catSpr.tav, 1 + 1.25 * ck, 3.2, s);
+        [catSpr.br, catSpr.brv] = spring(catSpr.br, catSpr.brv, 1, 1.6, s);
+
+        // Phase is accumulated, never sin(2*pi*f*mul*t) — multiplying a changing
+        // rate straight into t is the one place this visibly jumps.
+        catTailPhase   += TWO_PI * (1 / 2.6) * catSpr.tf * s;
+        catBreathPhase += TWO_PI * (1 / 3.4) * catSpr.br * s;
+    }
+
+    function catPose() {
+        const t = catClock;
+        const live = params.catLiveliness;
+
+        const p = {
+            breath: Math.sin(catBreathPhase), purr: Math.sin(t * 26.0) * params.purrDepth,
+            hYaw: CAT_HEAD_YAW_REST, hPitch: 0, hRoll: 0, jaw: 0,
+            eyeShut: 0, dilate: 0.06, lidFloor: 0,
+            earPitch: -0.16, earPitchA: 0, earSplay: 0.24, earSwivel: 0.20,
+            lift: 0, bodyY: 1, bodyXZ: 1, spineK: 1, swayK: 1, swayT: TWO_PI * t / 5.2,
+            legLift: 0, legFold: 0,
+            tailA: 1, tailFat: 1, tailYaw: 0, tailPitch: 0,
+            whisk: 1, alert: 0,
+            blinkDur: 0.16, blinkEvery: 4.3, blinkSuppress: 0
+        };
+
+        // ── idle ───────────────────────────────────────────────────────────
+        // Incommensurate periods (2.9 / 3.7 / 4.1 / 5.1 / 5.2 / 6.7 / 7.1 / 8.3 / 19)
+        // so the whole never visibly repeats.
+        let g = 0;
+        for (const f of catFx) if (f.rank >= 50) {
+            g = Math.max(g, f.hold ? catClamp(f.u, 0, 1) : Math.abs(envAD(f.u, 0.2)));
+        }
+        const idleGain = Math.max(0.30, 1 - 0.62 * g) * live;
+
+        p.hYaw   += ((saccade(t, 2.9, 0) - 0.5) * 0.30 + 0.07 * Math.sin(TWO_PI * t / 6.7)) * idleGain;
+        p.hPitch += ((saccade(t, 3.7, 17) - 0.5) * 0.20 + 0.05 * Math.sin(TWO_PI * t / 5.1)) * idleGain;
+        p.hRoll  += 0.16 * Math.sin(TWO_PI * t / 8.3) * (0.5 + 0.5 * Math.sin(TWO_PI * t / 19.0)) * idleGain;
+        p.earSwivel += 0.13 * Math.sin(TWO_PI * t / 4.1) * idleGain;
+        p.lift   += (-2.2 * p.breath + p.purr * 0.5) * idleGain;
+        p.whisk  += 0.10 * p.breath * idleGain;
+        p.swayK   = idleGain;
+        p.tailA  *= catSpr.ta;
+        p.lidFloor = (0.13 + 0.05 * Math.sin(TWO_PI * t / 7.1));
+
+        // one ear at a time, on its own clock
+        const E = 3.7, ei = Math.floor(t / E), es = t - ei * E;
+        const tw = es < 0.5 ? Math.exp(-11 * es) * Math.sin(46 * es) * 0.30 * live : 0;
+        p.twitch = tw; p.twitchSide = ei % 2 === 0 ? 1 : -1;
+
+        // ── reactions, stacked additively over idle ────────────────────────
+        let maxRank = 0;
+        for (const f of catFx) maxRank = Math.max(maxRank, f.rank);
+        let earAsym = 0;
+
+        for (const f of catFx) {
+            const u = Math.min(1, f.u);
+            const gain = (f.rank === maxRank ? 1 : 0.38) * f.amp * live;
+            const add = (k, v) => { p[k] += v * gain; };
+            const mx  = (k, v) => { p[k] = Math.max(p[k], v * gain); };
+
+            if (f.id === 'spawn') {
+                const e = envAD(u, 0.22);
+                add('hYaw', 0.10 * e); add('earPitch', -0.13 * e);
+                add('whisk', 0.10 * e); mx('dilate', 0.08 * e);
+            } else if (f.id === 'harddrop') {
+                const e = envRing(u);
+                add('lift', 7.5 * e); add('bodyY', -0.06 * e); add('bodyXZ', 0.045 * e);
+                add('hPitch', -0.14 * e); add('earPitch', -0.34 * e); add('whisk', -0.26 * e);
+                if (u < 0.58) p.tailA *= 0.35 + 0.65 * (u / 0.58);
+                if (u > 0.115 && u < 0.30) mx('eyeShut', 1);       // fast blink 60ms after
+            } else if (f.id === 'lock') {
+                add('lift', 2.6 * envAD(u, 0.18));
+                add('tailYaw', 0.14 * envAD(u, 0.5));
+            } else if (f.id === 'clear') {
+                const n = f.n || 1, k = 0.55 + 0.22 * n, e = envAD(u, 0.16);
+                add('lift', -7.0 * k * e); add('bodyY', 0.03 * k * e);
+                add('hPitch', 0.10 * k * e); add('earPitch', 0.30 * k * e);
+                add('earSwivel', -0.12 * k * e);
+                mx('dilate', 0.42 * k * envAD(u, 0.26));
+                add('tailPitch', -0.22 * e); p.alert = Math.max(p.alert, e);
+            } else if (f.id === 'tetris') {
+                // Phase 1 is the pop, phase 2 rings down with one visible bounce.
+                const e = u < 0.18 ? Math.pow(u / 0.18, 0.45)
+                                   : Math.exp(-4.6 * (u - 0.18)) * Math.cos(6.1 * (u - 0.18));
+                add('lift', -26 * e); add('bodyY', 0.14 * e); add('bodyXZ', -0.10 * e);
+                add('legLift', 0.30 * e); add('spineK', -0.26 * e);
+                add('tailPitch', -0.55 * e); add('tailFat', 0.35 * envAD(u, 0.10));
+                p.tailA *= 1 + 1.4 * Math.abs(e);
+                // Two-stage ear: pin back, then overshoot forward. That is what
+                // separates a startle from a shrug.
+                add('earPitch', u < 0.29 ? -0.50 * e : 0.34 * Math.exp(-3.2 * (u - 0.29)));
+                mx('dilate', 0.9 * (u < 0.5 ? 1 : Math.exp(-5 * (u - 0.5))));
+                add('hPitch', 0.24 * e);
+                if (u > 0.64) add('hRoll', 0.05 * Math.exp(-5.2 * (u - 0.64)) * Math.sin(3 * TWO_PI * (u - 0.64)));
+                p.blinkSuppress = Math.max(p.blinkSuppress, u < 0.6 ? 1 : 0);
+                p.alert = Math.max(p.alert, Math.abs(e));
+            } else if (f.id === 'tspin') {
+                // Deliberately slow. The contrast with the tetris pop is the joke.
+                const e = envTilt(u);
+                add('hRoll', 0.38 * e); add('hYaw', 0.06 * e);
+                earAsym += 0.17 * e * gain;
+                mx('dilate', 0.25 * e);
+                p.tailA *= 1 - 0.75 * e;
+                // one slow blink at u=0.62: the cat processing what just fit
+                if (u > 0.62 && u < 0.62 + 0.34 / f.dur) {
+                    const q = (u - 0.62) / (0.34 / f.dur);
+                    mx('eyeShut', Math.pow(Math.sin(Math.PI * q), 1.5));
+                }
+            } else if (f.id === 'levelup') {
+                // wind-up -> stretch -> recover -> yawn
+                if (u < 0.14) { const e = u / 0.14; add('bodyY', -0.04 * e); add('lift', 3 * e); }
+                else if (u < 0.52) {
+                    const e = Math.pow(Math.sin(Math.PI * (u - 0.14) / 0.38), 0.8);
+                    add('legLift', -0.62 * e); add('lift', -14 * e); add('spineK', 0.34 * e);
+                    add('tailPitch', -0.42 * e);
+                } else if (u < 0.74) {
+                    const e = 1 - (u - 0.52) / 0.22;
+                    add('legLift', -0.20 * e); add('lift', -4 * e);
+                } else {
+                    const e = Math.pow(Math.sin(Math.PI * (u - 0.74) / 0.26), 0.7);
+                    add('jaw', 0.55 * e); mx('eyeShut', 0.9 * e);
+                    add('earPitch', -0.18 * e); add('hPitch', 0.12 * e);
+                }
+            } else if (f.id === 'gameover') {
+                // The cat doesn't die. It loafs.
+                const e = envOut(u, 2.6);
+                add('lift', 46 * e); add('bodyY', -0.38 * e); add('bodyXZ', 0.22 * e);
+                add('legLift', -1.35 * e); add('legFold', e);
+                add('hPitch', -0.22 * e); add('earPitch', -0.42 * e); add('earSwivel', -0.16 * e);
+                add('tailYaw', 1.15 * e);
+                p.tailA *= 1 - 0.88 * e;
+                p.lidFloor = Math.max(p.lidFloor, 0.45 * e);
+                p.blinkEvery = 4.3 + 4.7 * e; p.blinkDur = 0.16 + 0.10 * e;
+                // one tip flick every 8.7s keeps an otherwise dead-still pose alive
+                const q = (t / 8.7) % 1;
+                add('tailYaw', 0.5 * e * Math.exp(-6 * q) * Math.sin(24 * q));
+            } else if (f.id === 'pause') {
+                const e = envOut(u, 2);
+                p.tailA *= 1 - 0.70 * e;
+                p.swayK *= 1 - 0.60 * e;
+                // The slow blink is a cat's trust signal, and exactly right here.
+                p.blinkEvery = 4.3 - 0.9 * e; p.blinkDur = 0.16 + 0.36 * e;
+                p.lidFloor = Math.max(p.lidFloor, 0.22 * e);
+                add('earSplay', 0.06 * e);
+            }
+        }
+
+        // Rotation drives the ear flick straight off the piece's own tuck-and-sweep.
+        if (rotAnim > 0) {
+            const r = Math.pow(rotAnim, 1.6);
+            p.earPitch += -0.16 * r * live;
+            earAsym += 0.30 * r * rotDir * live;
+            p.hRoll += 0.035 * r * rotDir * live;
+        }
+        // Combo agitation
+        const ck = catClamp(Math.max(0, combo), 0, 8) / 8;
+        p.earPitch += -0.10 * ck; p.dilate += 0.15 * ck;
+
+        // Gaze, weighted in
+        p.hYaw   += catSpr.hy * catSpr.w;
+        p.hPitch += catSpr.hp * catSpr.w;
+        p.lift   += catClamp(-4.5 * catSpr.hp / 0.52, -5.2, 2.0) * catSpr.w;
+
+        // ── blink ──────────────────────────────────────────────────────────
+        const bi = Math.floor(t / p.blinkEvery), bs = t - bi * p.blinkEvery;
+        const slow = (bi % 3) === 2;
+        const bd = slow ? p.blinkDur * 4.1 : p.blinkDur;
+        if (bs < bd && !p.blinkSuppress) {
+            const q = bs / bd;
+            p.eyeShut = Math.max(p.eyeShut, slow ? Math.min(1, Math.sin(Math.PI * q) * 1.6)
+                                                 : Math.sin(Math.PI * q));
+        }
+        p.eyeShut = catClamp(p.eyeShut + p.lidFloor * (1 - 0.9 * p.alert), 0, 1);
+
+        // ── anatomical clamps: no stack of reactions can break the model ────
+        p.hYaw    = catClamp(p.hYaw, -0.62, 1.30);
+        p.hPitch  = catClamp(p.hPitch, -0.42, 0.62);
+        p.hRoll   = catClamp(p.hRoll, -0.52, 0.52);
+        p.jaw     = catClamp(p.jaw, 0, 0.60);
+        p.earPitch = catClamp(p.earPitch, -0.62, 0.46);
+        p.earSwivel = catClamp(p.earSwivel, -0.42, 0.34);
+        p.earAsym = catClamp(earAsym, -0.34, 0.34);
+        p.dilate  = catClamp(p.dilate, 0, 1);
+        p.lift    = catClamp(p.lift, -34, 52);
+        p.bodyY   = catClamp(p.bodyY, 0.55, 1.20);
+        p.bodyXZ  = catClamp(p.bodyXZ, 0.85, 1.30);
+        p.spineK  = catClamp(p.spineK, 0.5, 1.4);
+        p.tailFat = catClamp(p.tailFat, 1.0, 1.45);
+        p.tailA   = catClamp(p.tailA, 0, 4);
+        return p;
+    }
+
+    // ── geometry ───────────────────────────────────────────────────────────
+
+    function catTailPoints(p) {
+        let d = TAIL_D0.slice(), q = TAIL_ROOT.slice();
+        const out = [q.slice()];
+        for (let k = 0; k < TAIL_N; k++) {
+            const amp = (0.026 + 0.011 * k) * p.tailA;
+            const ph = catTailPhase - k * 0.62;
+            const bx = TAIL_BX[k] + p.tailPitch / TAIL_N + amp * 0.55 * Math.sin(ph + Math.PI / 2);
+            const by = TAIL_BY[k] + p.tailYaw / TAIL_N + amp * Math.sin(ph);
+            const cx = Math.cos(bx), sx = Math.sin(bx);
+            d = [d[0], d[1] * cx - d[2] * sx, d[1] * sx + d[2] * cx];
+            const cy = Math.cos(by), sy = Math.sin(by);
+            d = [d[0] * cy + d[2] * sy, d[1], -d[0] * sy + d[2] * cy];
+            const L = Math.hypot(d[0], d[1], d[2]) || 1;
+            d = [d[0] / L, d[1] / L, d[2] / L];
+            q = [q[0] + TAIL_SEG * d[0], q[1] + TAIL_SEG * d[1], q[2] + TAIL_SEG * d[2]];
+            if (q[1] > -3) q[1] = -3;                    // never through the floor
+            out.push(q.slice());
+        }
+        return out;
+    }
+
+    function catDrawTail(C, p) {
+        const pts = catTailPoints(p);
+        for (let k = 0; k < TAIL_N; k++) {
+            const a = pts[k], b = pts[k + 1];
+            const dx = b[0]-a[0], dy = b[1]-a[1], dz = b[2]-a[2];
+            const L = Math.hypot(dx, dy, dz) || 1, u = k / (TAIL_N - 1);
+            const r = (12.5 - 6.0 * u + 2.6 * Math.sin(u * Math.PI)) * C.fluff * p.tailFat;
+            push();
+            translate((a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2);
+            alignY(dx / L, dy / L, dz / L);
+            fur((C.tipDark && k >= TAIL_N - 3) ? catMix(C.coat, C.dark, 0.75) : C.coat);
+            ellipsoid(r, L * 0.85, r, 7, 5);   // long, or the tail reads as beads
+            pop();
+        }
+    }
+
+    function catDrawHaunches(C, p) {
+        push(); translate(catSpr.hip * 0.4, -56, -18); fur(C.coat); ellipsoid(46, 58, 54, 11, 8); pop();
+        for (const sgn of [-1, 1]) {
+            // Tilly's calico asymmetry lives here: one haunch peach, one not.
+            const thigh = (sgn < 0 && C.patch) ? catMix(C.patch, C.coat, 0.30) : C.coat;
+            push();
+            translate(sgn * 36 + catSpr.hip * 0.5, -50, 6);
+            rotateX(-0.10); fur(thigh); ellipsoid(22, 46, 40, 10, 7);
+            pop();
+            push(); translate(sgn * 36, -12, 30); fur(C.paw); ellipsoid(15, 12, 28, 9, 6); pop();
+        }
+    }
+
+    function catDrawForelegs(C, p) {
+        for (const sgn of [-1, 1]) {
+            const fold = p.legFold;
+            const S = [sgn * 18, -168, 24];
+            const E = [sgn * 18, -100 - 3.0 * p.alert + 40 * fold, 40 - 6 * fold + 14 * p.legLift];
+            const W = [sgn * 18, -20 - 4.0 * p.alert + 12 * fold, 54 + 26 * p.legLift];
+            const bone = (a, b, r0, r1) => {
+                const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2], L=Math.hypot(dx,dy,dz)||1;
+                push();
+                translate((a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2);
+                alignY(dx/L, dy/L, dz/L);
+                ellipsoid(r0, L/2 + 4.2, r1, 8, 6);
+                pop();
+            };
+            fur(C.coat); bone(S, E, 11.5, 12.5);
+            fur(catMix(C.coat, C.paw, 0.25)); bone(E, W, 9.5, 10.5);
+            push(); translate(sgn * 18, -11 + 4 * fold, 60 + 30 * p.legLift);
+            fur(C.paw); ellipsoid(11.5, 11, 22, 9, 6); pop();
+        }
+    }
+
+    function catDrawEar(C, sgn, p) {
+        const tw = (sgn === p.twitchSide) ? p.twitch : p.twitch * 0.22;
+        push();
+        translate(sgn * 20, -36, 0);
+        rotateZ(sgn * (p.earSplay + tw));
+        rotateX(p.earPitch + p.earAsym * sgn + tw * 0.5);
+        rotateY(sgn * (p.earSwivel + tw * 1.4));
+        // Broad and short, not tall and pointed — 34 units on a 31-radius skull
+        // reads as a bat, which is the fastest way to lose the animal.
+        fur(C.mask ? C.mask : ((sgn < 0 && C.patch) ? C.patch : C.coat));
+        coneUp(16, 25, 7);
+        push(); translate(0, -2, 3.5); fur(C.ear, 60, 12); coneUp(8.5, 15, 6); pop();
+        pop();
+    }
+
+    function catDrawEye(C, sgn, p) {
+        push();
+        translate(sgn * EYE_P[0], EYE_P[1], EYE_P[2]);
+        fill(C.eye[0], C.eye[1], C.eye[2]);
+        specularMaterial(255); shininess(95);
+        sphere(EYE_R, 10, 8);
+        pop();
+        // slit pupil, blowing to a full round disc when startled
+        const w = 1.9 + 4.0 * p.dilate, h = 5.4 + 0.9 * p.dilate;
+        push();
+        translate(sgn * PUP_P[0], PUP_P[1], PUP_P[2]);
+        rotateY(sgn * EYE_TURN);
+        fill(12, 11, 16); specularMaterial(220); shininess(80);
+        ellipsoid(w, h, 2.2, 9, 6);
+        pop();
+        // real eyelid geometry: the upper lid rests as the brow and swings down
+        const k = p.eyeShut;
+        push();
+        translate(sgn * EYE_P[0], EYE_P[1], EYE_P[2]);
+        rotateY(sgn * EYE_TURN);
+        fur(C.mask ? C.mask : C.face, 46, 9);
+        push(); rotateX(-k * 1.62); translate(0, -10.2, 0); ellipsoid(8.8, 5.2, 8.8, 9, 5); pop();
+        push(); rotateX( k * 0.72); translate(0,   9.4, 0); ellipsoid(8.5, 4.4, 8.5, 9, 5); pop();
+        pop();
+    }
+
+    function catDrawHead(C, p) {
+        rotateY(p.hYaw); rotateX(p.hPitch); rotateZ(p.hRoll);
+        // Cameron's mask is the skull colour, which is what makes the white
+        // muzzle and cheeks read as a mask worn over the eyes.
+        push(); translate(0, -14, 4); fur(C.mask ? C.mask : C.face); ellipsoid(36, 31, 34, 12, 9); pop();
+        for (const sgn of [-1, 1]) {
+            const cheek = (sgn < 0 && C.patch && !C.mask) ? C.patch : C.face;
+            push(); translate(sgn * 20, -2, 16); fur(cheek);
+            ellipsoid(9 * C.ruff + 4, 15, 14, 9, 7); pop();
+        }
+        push(); translate(0, -2, 28); fur(C.muzz); ellipsoid(19, 13, 16, 10, 7); pop();
+        // jaw, so the level-up yawn has something to open
+        push();
+        translate(0, -2, 26); rotateX(p.jaw * 0.9);
+        if (p.jaw > 0.04) { push(); translate(0, 8, 6); fur([46, 30, 34], 10, 3); ellipsoid(8, 7, 7, 8, 6); pop(); }
+        push(); translate(0, 12, 4); fur(C.muzz); ellipsoid(9, 7, 8, 8, 6); pop();
+        pop();
+        push(); translate(0, -8, 42); fill(C.nose[0], C.nose[1], C.nose[2]);
+                specularMaterial(170); shininess(45); ellipsoid(5.5, 4, 4.5, 9, 6); pop();
+        for (const sgn of [-1, 1]) catDrawEye(C, sgn, p);
+        for (const sgn of [-1, 1]) catDrawEar(C, sgn, p);
+        // whiskers
+        stroke(226, 222, 212, 130); strokeWeight(1.5);
+        const rows = [[-3, -22, 1.00], [2, 1, 1.06], [6, 20, 0.94]];
+        for (const sgn of [-1, 1]) for (const [y0, dy, sc] of rows) {
+            line(sgn * 12, y0, 33, sgn * 48 * sc * p.whisk, y0 + dy * p.whisk, 42);
+        }
+        noStroke();
+    }
+
+    function catColours() {
+        const a = CATS[catIdent.prev], b = CATS[catIdent.cur];
+        if (catIdent.k >= 1 || a === b) return b;
+        // An animal never hard-cuts from one coat to another.
+        const k = catIdent.k * catIdent.k * (3 - 2 * catIdent.k);
+        const out = {};
+        for (const key in b) {
+            const va = a[key], vb = b[key];
+            if (Array.isArray(vb)) out[key] = Array.isArray(va) ? catMix(va, vb, k) : vb;
+            else if (typeof vb === 'number') out[key] = va + (vb - va) * k;
+            else out[key] = vb;
+        }
+        return out;
+    }
+
+    function drawCat() {
+        if (params.catScale <= 0.01) return;
+        const C = catColours();
+        const p = catPose();
+        const s = params.catScale;
+
+        push();
+        noStroke();
+        translate(CAT_ROOT[0], CAT_ROOT[1] + p.lift * s, CAT_ROOT[2]);
+        rotateY(CAT_BODY_YAW);
+        scale(s);
+
+        push(); translate(0, -3.5, 4); fill(7, 7, 11); specularMaterial(0); shininess(1);
+                ellipsoid(84, 3, 80, 12, 4); pop();
+
+        scale(p.bodyXZ, p.bodyY, p.bodyXZ);
+
+        catDrawHaunches(C, p);
+        catDrawTail(C, p);
+        catDrawForelegs(C, p);
+
+        push();
+        translate(PELVIS[0], PELVIS[1], PELVIS[2]);
+        // Girth tapers monotonically rump->shoulder and every ellipsoid is longer
+        // along the spine than wide, so the masses fuse into one cone rather than
+        // reading as a stack of spheres.
+        const girth = [[42, 36, 44], [37, 35, 40], [35, 34, 42]];
+        const tone  = [C.coat, catMix(C.coat, C.dark, 0.25), C.coat];
+        for (let i = 0; i < 4; i++) {
+            rotateX(SPINE_A[i] * (i < 3 ? p.spineK : 1) + (i === 2 ? p.breath * 0.014 : 0)
+                    + (i === 2 ? catSpr.bp : 0));
+            rotateZ(0.024 * Math.sin(p.swayT - i * 0.55) * (0.45 + i * 0.22) * p.swayK);
+            if (i < 3) {
+                const g = girth[i];
+                const infl = (i === 2) ? 1 + 0.038 * p.breath : 1 + 0.012 * p.breath;
+                push(); translate(0, -SPINE_L[i] / 2, i === 2 ? 2 : 0);
+                fur(tone[i]); ellipsoid(g[0] * infl, g[1], g[2] * infl, 11, 8); pop();
+            } else {
+                push(); translate(0, -14, 2); fur(C.coat); ellipsoid(24, 22, 24, 9, 7); pop();
+            }
+            if (i === 2) {
+                push(); translate(0, -33, 18); fur(C.bib);
+                ellipsoid(26 * C.ruff, 30 * C.ruff, 12 * C.ruff, 10, 7); pop();
+            }
+            translate(0, -SPINE_L[i], 0);
+        }
+        catDrawHead(C, p);
+        pop();
+        pop();
+        noStroke();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // HUD
+    // ═══════════════════════════════════════════════════════════════════════
+
+    let lastScore = -1, lastLines = -1, lastLevel = -1, lastCat = '';
+
+    function updateHUD() {
+        if (score !== lastScore) { document.getElementById('hud-score').textContent = score.toLocaleString(); lastScore = score; }
+        if (lines !== lastLines) { document.getElementById('hud-lines').textContent = lines; lastLines = lines; }
+        if (level !== lastLevel) { document.getElementById('hud-level').textContent = level; lastLevel = level; }
+
+        const p = active ? PIECES[active.t] : null;
+        const name = p ? p.cat : '—';
+        if (name !== lastCat) {
+            document.getElementById('hud-catname').textContent = name;
+            document.getElementById('hud-cattrait').textContent = p ? p.trait : '';
+            lastCat = name;
+        }
+
+        // Keep the HOLD / NEXT labels over their 3D minis at any camera distance.
+        const halfH = params.camDist * Math.tan(FOV / 2);
+        const halfW = halfH * (width / height);
+        const pct = (wx) => (50 + (wx / halfW) * 50);
+        document.getElementById('label-hold').style.left = pct(-WELL_W / 2 - 190) + '%';
+        document.getElementById('label-next').style.left = pct(WELL_W / 2 + 190) + '%';
+    }
+
+    function toast(text, piece) {
+        const el = document.getElementById('hud-toast');
+        el.textContent = text;
+        el.style.color = piece
+            ? `rgb(${piece.eye[0]},${piece.eye[1]},${piece.eye[2]})`
+            : '#f6f3ec';
+        el.classList.remove('show');
+        void el.offsetWidth;   // restart the animation
+        el.classList.add('show');
+    }
+
+    function showCenter(on, big, small) {
+        const el = document.getElementById('hud-center');
+        if (!on) { el.classList.remove('show'); return; }
+        document.getElementById('hud-center-big').textContent = big;
+        document.getElementById('hud-center-small').textContent = small;
+        el.classList.add('show');
+    }
+
+    function buildRoster() {
+        const seen = new Set();
+        const rows = [];
+        for (const p of PIECES) {
+            if (seen.has(p.cat)) continue;
+            seen.add(p.cat);
+            rows.push(`<div><span class="swatch" style="background:rgb(${p.coat});border-color:rgb(${p.eye})"></span>${p.cat} — ${p.trait}</div>`);
+        }
+        document.getElementById('roster').innerHTML = rows.join('');
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Input
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function inputFocused() {
+        const a = document.activeElement;
+        return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+    }
+
+    function keyPressed() {
+        if (inputFocused()) return;
+        const k = keyCode;
+        const swallow = [32, 37, 38, 39, 40].includes(k);
+
+        if (k === 82) { initializeSystem(); return false; }          // R
+        if (k === 80) {                                              // P
+            if (state === 'play') { state = 'paused'; catFire('pause'); showCenter(true, 'PAUSED', 'PRESS P TO RESUME'); }
+            else if (state === 'paused') { state = 'play'; catStop('pause'); catFire('spawn'); showCenter(false); }
+            return false;
+        }
+        if (state !== 'play' || !active) return !swallow;
+
+        if (k === 37) { tryMove(-1, 0); dasDir = -1; dasTimer = 0; arrTimer = 0; }
+        else if (k === 39) { tryMove(1, 0); dasDir = 1; dasTimer = 0; arrTimer = 0; }
+        else if (k === 40) { softTimer = SOFT_INTERVAL; }
+        else if (k === 38 || k === 88) tryRotate(1);                 // ↑ / X
+        else if (k === 90) tryRotate(-1);                            // Z
+        else if (k === 32) hardDrop();                               // Space
+        else if (k === 67 || k === 16) doHold();                     // C / Shift
+
+        return !swallow;
+    }
+
+    function keyReleased() {
+        if (keyCode === 37 && dasDir === -1) dasDir = 0;
+        if (keyCode === 39 && dasDir === 1) dasDir = 0;
+        return true;
+    }
+
+    function mousePressed() {
+        if (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height) {
+            dragging = true; dragX = mouseX;
+        }
+    }
+    function mouseDragged() {
+        if (!dragging) return;
+        yawTarget = Math.max(-0.7, Math.min(0.7, yawTarget + (mouseX - dragX) * 0.004));
+        dragX = mouseX;
+    }
+    function mouseReleased() { dragging = false; }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // UI handlers
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function updateParam(name, value) {
+        params[name] = parseFloat(value);
+        document.getElementById(name + '-value').textContent = value;
+        if (name === 'dustDensity') buildDust();
+        if (name === 'fieldTurbulence') fieldClock = 0;
+        if (name === 'startLevel' && state === 'play' && lines === 0) {
+            level = Math.max(1, Math.round(params.startLevel));
+        }
+    }
+
+    function updateColor(id, value) {
+        const idx = { color1: 0, color2: 1, color3: 2 }[id];
+        params.colorPalette[idx] = value;
+        document.getElementById(id + '-value').textContent = value;
+    }
+
+    function downloadPNG() {
+        saveCanvas('nine-lattices-seed-' + params.seed, 'png');
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // SEED CONTROLS — always keep
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function updateSeedDisplay() {
+        document.getElementById('seed-input').value = params.seed;
+    }
+
+    function updateSeed() {
+        const input = document.getElementById('seed-input');
+        const newSeed = parseInt(input.value);
+        if (newSeed && newSeed > 0) { params.seed = newSeed; seedInit(); }
+        else updateSeedDisplay();
+        input.blur();
+    }
+
+    function previousSeed() {
+        params.seed = Math.max(1, params.seed - 1);
+        updateSeedDisplay(); initializeSystem();
+    }
+
+    function nextSeed() {
+        params.seed = params.seed + 1;
+        updateSeedDisplay(); initializeSystem();
+    }
+
+    function randomSeedAndUpdate() {
+        params.seed = Math.floor(Math.random() * 999999) + 1;
+        updateSeedDisplay(); initializeSystem();
+    }
+
+    function resetParameters() {
+        const seed = params.seed;
+        params = JSON.parse(JSON.stringify(defaultParams));
+        params.seed = seed;
+        for (const k of ['camTilt', 'camDist', 'fieldTurbulence', 'fieldIntensity',
+                         'dustDensity', 'burstParticles', 'purrDepth', 'furJitter',
+                         'catScale', 'catLiveliness', 'startLevel']) {
+            document.getElementById(k).value = params[k];
+            document.getElementById(k + '-value').textContent = params[k];
+        }
+        ['color1', 'color2', 'color3'].forEach((id, i) => {
+            document.getElementById(id).value = params.colorPalette[i];
+            document.getElementById(id + '-value').textContent = params.colorPalette[i];
+        });
+        updateSeedDisplay();
+        initializeSystem();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // SELF-CHECK — open index.html#selfcheck and read the console.
+    // Covers the rules that are not obvious from looking at the screen: the
+    // seed→descent contract, the bag, the kick table, the T-slot.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function selfCheck() {
+        const fails = [];
+        let total = 0;
+        const ok = (name, cond) => { total++; if (!cond) fails.push(name); };
+        const wipe = () => { for (let r = 0; r < ROWS; r++) board[r].fill(-1); };
+        const descent = (s) => {
+            params.seed = s; initializeSystem();
+            const out = [active.t];
+            for (let i = 0; i < 40; i++) {
+                hardDrop();
+                if (state === 'clearing') finishClear();
+                if (!active || state === 'over') break;
+                out.push(active.t);
+            }
+            return out.join(',');
+        };
+
+        // The bag at its source, not through gameplay — a hard-dropping test
+        // player tops out long before 63 pieces and would pass this vacuously.
+        const bagSeq = (s, n) => {
+            bagRng = mulberry32(s >>> 0); bag = [];
+            return Array.from({ length: n }, () => nextFromBag());
+        };
+        const b1 = bagSeq(12345, 70).join(','), b2 = bagSeq(12345, 70).join(',');
+        ok('bag determinism', b1 === b2);
+        ok('seeds differ', b1 !== bagSeq(999, 70).join(','));
+
+        // 7-bag: no drought, no flood.
+        const seq = bagSeq(4242, 70);
+        let bag7 = true;
+        for (let i = 0; i + 7 <= 70; i += 7) if (new Set(seq.slice(i, i + 7)).size !== 7) bag7 = false;
+        ok('7-bag', bag7);
+
+        // …and the same seed really does replay the same descent end to end.
+        ok('descent determinism', descent(12345) === descent(12345));
+
+        // A real T-slot: rotate in, and the 3-corner rule must fire.
+        params.seed = 1; initializeSystem(); wipe();
+        for (let c = 0; c < COLS; c++) for (const r of [18, 19, 20, 21]) board[r][c] = 0;
+        board[18][3] = board[18][4] = -1;
+        board[19][3] = board[19][4] = board[19][5] = -1;
+        board[20][4] = -1;
+        active = { t: 5, rot: 1, x: 3, y: 18, fall: 0 };
+        ok('T rotates into slot', tryRotate(1) && active.rot === 2 && active.y === 18);
+        ok('T-spin detected', isTSpin());
+
+        // Kicks are consulted, not decorative: a rotation the (0,0) offset can't make.
+        let kicked = false;
+        search:
+        for (let trial = 0; trial < 200; trial++) {
+            wipe();
+            const rng = mulberry32(trial * 7919 + 13);
+            for (let r = 12; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (rng() < 0.42) board[r][c] = 0;
+            for (let t = 0; t < 7; t++) for (let rot = 0; rot < 4; rot++)
+                for (let x = 0; x < COLS - 2; x++) for (let y = 11; y < ROWS - 2; y++) {
+                    if (collides(x, y, rot, t)) continue;
+                    active = { t, rot, x, y, fall: 0 };
+                    if (!collides(x, y, (rot + 1) % 4, t)) continue;
+                    if (tryRotate(1) && lastKickIndex > 0) { kicked = true; break search; }
+                }
+        }
+        ok('SRS wall kick', kicked);
+
+        // A full row clears, and what was above it falls in.
+        params.seed = 3; initializeSystem(); wipe();
+        for (let c = 0; c < COLS - 3; c++) board[21][c] = 0;   // floor short by cols 7,8,9
+        board[20][0] = 1;                                      // a marker riding above it
+        const before = lines;
+        active = { t: 5, rot: 0, x: 7, y: 20, fall: 0 };        // T, flat side down, fills 7/8/9
+        lockPiece(0);
+        const cleared = clearRows.length;
+        if (state === 'clearing') finishClear();
+        ok('line clears', cleared === 1 && lines === before + 1);
+        ok('rows fall in', board[21][0] === 1);                 // marker dropped to the floor
+
+        // Hold swaps once per piece.
+        params.seed = 77; initializeSystem();
+        const first = active.t;
+        doHold();
+        const swapped = active.t;
+        doHold();
+        ok('hold swaps', hold === first && swapped !== first);
+        ok('hold locks out', active.t === swapped);
+
+        // ── the cat ────────────────────────────────────────────────────────
+        params.seed = 9; initializeSystem();
+
+        // Purity: the pose is a function of time and state, never of RNG.
+        const snap = () => { const q = catPose();
+            return [q.hYaw,q.hPitch,q.hRoll,q.earSwivel,q.eyeShut,q.breath,q.whisk,q.tailA]; };
+        catFx = []; catClock = 40;
+        const s1 = snap(), s2 = snap();
+        ok('cat pose is pure', s1.every((v, i) => v === s2[i]));
+
+        // No loop: 600 s later the cat must not be in the same pose. This is the
+        // assertion that protects the design — it fails the moment someone
+        // "simplifies" the idle frequencies into a common ratio.
+        catClock = 640;
+        const s3 = snap();
+        ok('cat idle never repeats', s1.filter((v, i) => Math.abs(v - s3[i]) > 0.02).length >= 4);
+
+        // Head tracking: monotonic in both axes, with real travel.
+        noLoop();
+        const settle = (x, y) => { active = { t:5, rot:0, x, y, fall:0 };
+            for (let i = 0; i < 400; i++) catUpdate(16.667);
+            return { yaw: catSpr.hy, pitch: catSpr.hp }; };
+        const hi = settle(4, 1), lo = settle(4, 19);
+        const lf = settle(0, 10), rt = settle(7, 10);
+        ok('cat pitch tracks depth', hi.pitch - lo.pitch > 0.5);
+        ok('cat yaw tracks column', rt.yaw - lf.yaw > 0.3);
+        loop();
+
+        // Every reaction must move the cat somewhere idle never goes, and no
+        // stack of them may break an anatomical limit.
+        const poseAt = (id, u) => { catFx = []; catClock = 100;
+            const f = catFire(id); f.t0 = catClock - f.dur * u;
+            catFx.forEach(x => x.u = (catClock - x.t0) / x.dur); return catPose(); };
+        ok('tetris pops up',   poseAt('tetris', 0.18).lift < -20);
+        ok('tspin tilts head', poseAt('tspin', 0.5).hRoll > 0.30);
+        ok('levelup yawns',    poseAt('levelup', 0.87).jaw > 0.40);
+        ok('gameover loafs',   poseAt('gameover', 1).bodyY < 0.75);
+
+        // All twelve at once, at staggered offsets — the clamps must hold.
+        catFx = []; catClock = 100;
+        let safe = true;
+        Object.keys(CAT_FX).forEach((id, i) => {
+            const f = catFire(id); f.t0 = catClock - f.dur * (0.1 + i * 0.09);
+        });
+        for (let k = 0; k < 120; k++) {
+            catClock += 0.016;
+            catFx.forEach(x => x.u = (catClock - x.t0) / x.dur);
+            const q = catPose();
+            if (!(q.hYaw >= -0.63 && q.hYaw <= 1.31 && q.hPitch >= -0.43 && q.hPitch <= 0.63 &&
+                  q.hRoll >= -0.53 && q.hRoll <= 0.53 && q.jaw >= 0 && q.jaw <= 0.61 &&
+                  q.bodyY >= 0.54 && q.bodyY <= 1.21 && q.eyeShut >= 0 && q.eyeShut <= 1 &&
+                  q.tailA >= 0 && q.tailA <= 4.01 && isFinite(q.lift))) { safe = false; break; }
+        }
+        ok('cat clamps hold under every reaction at once', safe);
+        catFx = [];
+
+        initializeSystem();
+        // Counted, not hardcoded — the number stops being a thing to remember.
+        window.__selfCheckVerdict = { passed: total - fails.length, total, failed: fails };
+        if (fails.length) console.error('SELF-CHECK FAILED:', fails);
+        else console.log('SELF-CHECK PASSED — ' + total + ' assertions');
+        return fails;
+    }
+
+    window.addEventListener('load', function () {
+        updateSeedDisplay();
+        if (location.hash === '#selfcheck') setTimeout(selfCheck, 300);
+    });
+    </script>
+</body>
+</html>

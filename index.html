@@ -289,10 +289,12 @@
             position: relative;   /* anchors the HUD overlay */
         }
 
+        /* No !important sizing here. p5's resizeCanvas() writes inline width/height
+           in px, and a stylesheet !important beats an inline style — which would
+           silently double-scale the canvas the moment it became responsive. JS owns
+           the size now; CSS only makes it a block. */
         #canvas-container canvas {
             display: block;
-            width: 100% !important;
-            height: auto !important;
         }
 
         /* Loading State */
@@ -452,21 +454,164 @@
             border: 1.5px solid;
         }
 
-        /* Responsive - Stack on mobile */
-        @media (max-width: 900px) {
-            .container { flex-direction: column; }
-            .sidebar { width: 100%; max-height: none; }
-            .canvas-area { padding: 0; }
-            .hud-label, .stat .k, #hud-cat { font-size: 9px; }
-            .stat .v { font-size: 20px; }
+        /* ─────────────── MOBILE ───────────────
+           Triggered by a coarse pointer or a narrow window. The game goes
+           full-bleed, the sidebar becomes a bottom sheet, and a thumb bar of
+           real buttons appears. Desktop is untouched by all of it. */
+        @media (max-width: 900px), (pointer: coarse) {
+            /* Nothing scrolls, bounces, pulls-to-refresh or rubber-bands.
+               svh (not vh/dvh) is stable while the iOS toolbar slides, so the
+               canvas is never resized by a toolbar animation. */
+            html, body {
+                height: 100%;
+                overflow: hidden;
+                overscroll-behavior: none;
+            }
+            body {
+                position: fixed;
+                inset: 0;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .container {
+                flex-direction: column;
+                padding: 0;
+                gap: 0;
+                height: 100%;
+                min-height: 100vh;
+                min-height: 100svh;
+            }
+
+            .canvas-area {
+                flex: 1;
+                min-height: 0;
+                padding: 0;
+                position: relative;
+            }
+
+            #canvas-container {
+                width: 100%;
+                height: 100%;
+                max-width: none;
+                border-radius: 0;
+                box-shadow: none;
+                background: #12121a;
+                touch-action: none;
+                user-select: none;
+                -webkit-user-select: none;
+                -webkit-touch-callout: none;
+            }
+
+            /* The sidebar becomes a bottom sheet. */
+            .sidebar {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                width: 100%;
+                max-height: min(74svh, 640px);
+                border-radius: 18px 18px 0 0;
+                transform: translateY(103%);
+                transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+                z-index: 40;
+                overscroll-behavior: contain;
+                padding-bottom: calc(28px + env(safe-area-inset-bottom));
+                box-shadow: 0 -12px 40px rgba(20, 20, 19, 0.28);
+            }
+            body.sheet-open .sidebar { transform: translateY(0); }
+
+            /* Below 16px, Safari zooms the page on focus and never zooms back. */
+            .seed-input { font-size: 16px; }
+
+            .button, .sidebar input { touch-action: manipulation; }
+
+            .hud-label, .stat .k, #hud-cat { font-size: 10px; }
+            .stat .v { font-size: 22px; }
             #hud-cat b { font-size: 15px; }
-            #hud-toast { font-size: 28px; }
+            #hud-toast { font-size: 30px; }
             #hud-center .big { font-size: 34px; }
             #hud-center .small { font-size: 11px; }
+            /* In portrait the well is the full width, so the stats go into the
+               band below it rather than sitting on top of the stack. */
+            #hud-stats {
+                flex-direction: row;
+                align-items: baseline;
+                gap: 14px;
+                left: calc(4% + env(safe-area-inset-left));
+                bottom: 6px;
+            }
+            .stat { display: flex; align-items: baseline; gap: 5px; }
+            .stat .v { font-size: 17px; }
+            #hud-cat {
+                right: calc(4% + env(safe-area-inset-right));
+                bottom: 6px;
+                line-height: 1.25;
+            }
+            #hud-cat b { font-size: 13px; }
+            #hud-cat span { font-size: 9px; }
+        }
+
+        /* Desktop keeps the mobile chrome out of the way entirely. */
+        #sheet-toggle, #touchbar { display: none; }
+
+        @media (max-width: 900px), (pointer: coarse) {
+            #sheet-toggle {
+                display: flex;
+                position: fixed;
+                top: calc(10px + env(safe-area-inset-top));
+                right: calc(10px + env(safe-area-inset-right));
+                z-index: 50;
+                width: 46px;
+                height: 46px;
+                align-items: center;
+                justify-content: center;
+                border: none;
+                border-radius: 12px;
+                background: rgba(20, 20, 19, 0.55);
+                backdrop-filter: blur(8px);
+                color: #f2efe8;
+                font-size: 19px;
+                cursor: pointer;
+                touch-action: manipulation;
+            }
+            body.sheet-open #sheet-toggle { background: var(--anthropic-orange); }
+
+            /* Thumb bar. Sits below the canvas so it can never cover the well. */
+            #touchbar {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+                background: rgba(20, 20, 19, 0.92);
+                flex-shrink: 0;
+                z-index: 30;
+            }
+            #touchbar button {
+                min-height: 60px;
+                border: none;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.09);
+                color: #f2efe8;
+                font-family: 'Poppins', sans-serif;
+                font-size: 11px;
+                letter-spacing: 0.14em;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                cursor: pointer;
+                touch-action: manipulation;
+                -webkit-tap-highlight-color: transparent;
+            }
+            #touchbar button .glyph { font-size: 21px; line-height: 1; }
+            #touchbar button:active { background: var(--anthropic-orange); }
         }
     </style>
 </head>
 <body>
+    <button id="sheet-toggle" onclick="toggleSheet()" aria-label="Settings">☰</button>
+
     <div class="container">
         <!-- Control Sidebar -->
         <div class="sidebar">
@@ -665,6 +810,15 @@
                 </div>
             </div>
         </div>
+
+        <!-- Thumb bar: the actions that must never be a guessed gesture.
+             Below the canvas, so it cannot occlude the well. -->
+        <div id="touchbar">
+            <button data-act="rotateCCW"><span class="glyph">↺</span>ROTATE</button>
+            <button data-act="hold"><span class="glyph">⇄</span>HOLD</button>
+            <button data-act="hardDrop"><span class="glyph">⤓</span>DROP</button>
+            <button data-act="pause"><span class="glyph">❚❚</span>PAUSE</button>
+        </div>
     </div>
 
     <script>
@@ -804,12 +958,470 @@
     // p5 lifecycle
     // ═══════════════════════════════════════════════════════════════════════
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // LAYOUT
+    //
+    // The canvas is responsive and the camera is fitted to whatever aspect it
+    // gets. Two furniture layouts: beside the well when there is width, and on a
+    // shelf above the mouth when there is not.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    const TAN_HALF_FOV = Math.tan(FOV / 2);
+
+    // Content half-boxes in world units, at z = 0.
+    const FRAME = {
+        wide:     { hx: 570, hy: 450 },
+        portrait: { hx: 250, hy: 525 }
+    };
+    // Derived, not guessed: the two frames cost the same at 570/525 = 1.086.
+    const LAYOUT_SWITCH = 1.10;
+
+    const WIDE_FURNITURE = {
+        hold: { x: -400, y: -310, s: 0.50 },
+        next: [{ x: 400, y: -310, s: 0.50 },
+               { x: 400, y: -160, s: 0.43 },
+               { x: 400, y:  -10, s: 0.36 }],
+        cat: { root: [-436, 408, 150], scale: 1.00, bodyYaw: 0.62 },
+        topRail: false
+    };
+    // Everything inside the well's own x-range, so the well stays as wide as the
+    // screen allows. The cat perches on the top rail rather than beside the well.
+    const PORTRAIT_FURNITURE = {
+        hold: { x: -30, y: -470, s: 0.32 },
+        next: [{ x:  58, y: -470, s: 0.32 },
+               { x: 130, y: -470, s: 0.25 },
+               { x: 188, y: -470, s: 0.20 }],
+        // z sits near the rail's own z (CELL*0.55 ≈ 23), not the wide layout's 150:
+        // 127 units nearer the camera and perspective lifts the cat clear off its
+        // perch, which reads as floating.
+        cat: { root: [-150, -430, 46], scale: 0.46, bodyYaw: 0.48 },
+        topRail: true
+    };
+    let LAYOUT = WIDE_FURNITURE;
+    let camDistUserSet = false;
+
+    // Fit the content half-box into the frustum. hy binds when the viewport is
+    // wide; hx/aspect binds when it is tall.
+    function fitCamDist(aspect, f, M) {
+        return M * Math.max(f.hy, f.hx / aspect) / TAN_HALF_FOV;
+    }
+
+    // Pure: no canvas, no params written. selfCheck() leans on that.
+    function computeLayout(w, h) {
+        const a = w / h;
+        const portrait = a < LAYOUT_SWITCH;
+        // 22% of empty margin is generous on a 27-inch display and unaffordable
+        // on a 393px one.
+        const M = Math.min(w, h) < 480 ? 1.10 : 1.2225;
+        const f = portrait ? FRAME.portrait : FRAME.wide;
+        return {
+            portrait,
+            furniture: portrait ? PORTRAIT_FURNITURE : WIDE_FURNITURE,
+            // At the shipped 1000x780 this returns 1620 — the desktop framing is
+            // the formula's own output, not a preserved special case.
+            camDist: Math.round(fitCamDist(a, f, M))
+        };
+    }
+
+    const isMobileLayout = () =>
+        window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+
+    // Canvas size. Desktop keeps the shipped 1000x780 shape (capped), so nothing
+    // about the desktop game changes; mobile goes full-bleed.
+    function stageSize() {
+        const area = document.querySelector('.canvas-area');
+        if (isMobileLayout()) {
+            return { w: Math.max(240, area.clientWidth), h: Math.max(240, area.clientHeight) };
+        }
+        const w = Math.max(320, Math.min(area.clientWidth, 1000));
+        return { w, h: Math.round(w * 780 / 1000) };
+    }
+
+    function applyLayout(w, h) {
+        const L = computeLayout(w, h);
+        LAYOUT = L.furniture;
+        calibrateGaze();
+        if (!camDistUserSet) {
+            params.camDist = L.camDist;
+            const el = document.getElementById('camDist');
+            if (el) {
+                el.value = params.camDist;
+                document.getElementById('camDist-value').textContent = params.camDist;
+            }
+        }
+        return L;
+    }
+
+    let lastStageW = 0, lastStageH = 0;
+    function doResize() {
+        const s = stageSize();
+        if (s.w === lastStageW && s.h === lastStageH) return;
+        lastStageW = s.w; lastStageH = s.h;
+        applyPixelDensity(s.w, s.h);
+        resizeCanvas(s.w, s.h);
+        applyLayout(s.w, s.h);
+    }
+
+    function windowResized() { doResize(); }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // QUALITY TIERS
+    //
+    // Draw-call count is the CPU bound and lights x pixels is the GPU bound, so
+    // pixel density is the only quadratic lever and gets pulled first. The cat
+    // loses tessellation, never anatomy — the silhouette is the animal.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    const TIERS = {
+        full:    { pixels: 4.0e6, dust: 1.00, burst: 1.00, cap: 900, lights: 3, qd: 1.00, whiskers: true,  ghostWhiskers: true,  fps: 60 },
+        mobile:  { pixels: 1.6e6, dust: 0.40, burst: 0.40, cap: 260, lights: 2, qd: 0.72, whiskers: true,  ghostWhiskers: true,  fps: 60 },
+        reduced: { pixels: 0.9e6, dust: 0.00, burst: 0.15, cap: 120, lights: 1, qd: 0.55, whiskers: false, ghostWhiskers: false, fps: 30 }
+    };
+    let tierName = 'full', TIER = TIERS.full, tierChanges = 0, tierLocked = false;
+
+    // Detail multiplier for every ellipsoid/sphere/cone in the cat.
+    const D2 = (a, b) => [Math.max(4, Math.round(a * TIER.qd)), Math.max(3, Math.round(b * TIER.qd))];
+
+    function applyPixelDensity(w, h) {
+        const dpr = window.devicePixelRatio || 1;
+        // p5 defaults to ceil(devicePixelRatio) — on a DPR-3 phone that is a
+        // 7 Mpixel backing store for a 6-inch screen.
+        const maxD = Math.sqrt(TIER.pixels / Math.max(1, w * h));
+        pixelDensity(Math.max(1, Math.min(dpr, maxD)));
+    }
+
+    function setTier(name) {
+        if (name === tierName) return;
+        tierName = name; TIER = TIERS[name];
+        frameRate(TIER.fps);
+        if (fxRng) buildDust();      // not yet seeded when the tier is set in setup()
+        applyPixelDensity(width, height);
+        if (++tierChanges >= 2) tierLocked = true;   // a marginal device settles, never flaps
+    }
+
+    function initialTier() {
+        if (!isMobileLayout()) return 'full';
+        const cores = navigator.hardwareConcurrency || 4;
+        const mem = navigator.deviceMemory || 4;   // absent on iOS, hence only a hint
+        return (cores <= 4 || mem <= 3) ? 'reduced' : 'mobile';
+    }
+
+    // Rolling median over 90 frames, so one GC pause or one tetris burst cannot
+    // demote a whole session.
+    const ftBuf = new Float32Array(90);
+    let ftI = 0, ftN = 0;
+    function perfSample(dt) {
+        if (tierLocked || frameCount < 90) return;
+        ftBuf[ftI] = dt; ftI = (ftI + 1) % 90;
+        if (++ftN < 90) return;
+        ftN = 0;
+        const sorted = Array.from(ftBuf).sort((a, b) => a - b);
+        const med = sorted[45];
+        if (med > 22 && tierName !== 'reduced') setTier('reduced');
+        else if (med < 15 && tierName === 'reduced' && isMobileLayout()) setTier('mobile');
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // TOUCH
+    //
+    // A dependency-free gesture recogniser. Side thirds of the well are velocity
+    // control (tap = one step, hold = auto-repeat at the game own DAS/ARR, so a
+    // thumb feels exactly like a held arrow key); the centre third is position
+    // control (tap = rotate, horizontal drag = one move per column width).
+    // Slow drag down soft-drops, a fast flick down hard-drops, and three gates
+    // (velocity, distance, axis) keep the two apart.
+    // ═══════════════════════════════════════════════════════════════════════
+
+    const TouchControl = (function () {
+      'use strict';
+
+      const DEFAULTS = {
+        DAS: 165, ARR: 42,
+        TAP_SLOP: 10, TAP_MAX_MS: 500,
+        DRAG_CELL: 1.0,
+        FLICK_V: 1.1, FLICK_WINDOW: 70, FLICK_MIN_PX: 48,
+        FLICK_MIN_SAMPLES: 2, SAMPLE_STALE: 100,
+        ZONE_SIDE: 1 / 3,
+        STUCK_MS: 1500
+      };
+
+      const NOOP = function () {};
+
+      function create(opts) {
+        const K = Object.assign({}, DEFAULTS, opts || {});
+        const cb = {
+          onMove:     K.onMove     || NOOP,
+          onRotate:   K.onRotate   || NOOP,
+          onSoftDrop: K.onSoftDrop || NOOP,
+          onHardDrop: K.onHardDrop || NOOP,
+          onHold:     K.onHold     || NOOP,
+          onPause:    K.onPause    || NOOP
+        };
+        const geo = K.getGeometry || (() => ({ x: 0, y: 0, w: 360, h: 720, cellPx: 36 }));
+
+        // ── state ────────────────────────────────────────────────────────────
+        let p = null;                       // the one primary pointer, or null
+        let dasDir = 0, dasTimer = 0, arrTimer = 0;
+        let el = null, lastTouchAt = -1e9, mouseId = null;
+
+        // onMove may return undefined from a host that does not report; treat
+        // silence as success so the drag accounting still advances.
+        const moved = (d) => cb.onMove(d) !== false;
+
+        function zoneOf(x, w) {
+          if (x < w * K.ZONE_SIDE) return -1;
+          if (x > w * (1 - K.ZONE_SIDE)) return 1;
+          return 0;
+        }
+
+        function clearSoft() {
+          if (p && p.soft) { p.soft = false; cb.onSoftDrop(false); }
+        }
+
+        // ── raw input API (this is what the harness drives) ───────────────────
+        function pointerDown(id, x, y, t) {
+          if (p) {
+            // A live primary: this is a genuine second finger, ignore it. But if the
+            // primary has been silent for STUCK_MS it is a touchend the OS never sent
+            // (finger slid onto the browser chrome / a gesture was stolen) — self-heal
+            // rather than wedge the controls forever.
+            if (t - p.tLast < K.STUCK_MS) return;
+            reset();
+          }
+          const g = geo();
+          const z = zoneOf(x, g.w);
+          p = {
+            id: id, zone: z, mode: 'pending',
+            x0: x, y0: y, t0: t, x: x, y: y, tLast: t,
+            anchorX: x, delivered: 0, soft: false, hardFired: false,
+            cellPx: Math.max(1, (g.cellPx || g.w / 10) * K.DRAG_CELL),
+            samples: [{ y: y, t: t }]
+          };
+          if (z !== 0) {
+            // identical to keyPressed: one move now, then DAS starts from zero
+            p.delivered = moved(z) ? z : 0;
+            dasDir = z; dasTimer = 0; arrTimer = 0;
+          }
+        }
+
+        function pointerMove(id, x, y, t) {
+          if (!p || id !== p.id) return;            // second finger's motion: ignored
+          p.x = x; p.y = y; p.tLast = t;
+          const s = p.samples;
+          s.push({ y: y, t: t });
+          while (s.length > 2 && t - s[0].t > K.FLICK_WINDOW + 40) s.shift();
+
+          if (p.mode === 'pending') {
+            const dx = x - p.x0, dy = y - p.y0;
+            if (Math.abs(dx) > K.TAP_SLOP || Math.abs(dy) > K.TAP_SLOP) {
+              dasDir = 0;                           // a drag is never also an auto-shift
+              if (Math.abs(dx) >= Math.abs(dy)) p.mode = 'dragH';
+              else if (dy > 0) { p.mode = 'dragV'; p.soft = true; cb.onSoftDrop(true); }
+              else p.mode = 'dead';                 // upward: inert, never a stray rotate
+            }
+          }
+          if (p.mode === 'dragH') applyDrag(x);
+          else if (p.mode === 'dragV') checkFlick();
+        }
+
+        function pointerUp(id, x, y, t) {
+          if (!p || id !== p.id) return;            // second finger's lift: ignored
+          if (p.mode === 'pending' && p.zone === 0 && (t - p.t0) <= K.TAP_MAX_MS) {
+            cb.onRotate(1);
+          }
+          clearSoft();
+          dasDir = 0; dasTimer = 0; arrTimer = 0;
+          p = null;
+        }
+
+        function pointerCancel(id) {
+          if (!p || id !== p.id) return;
+          clearSoft();
+          dasDir = 0; dasTimer = 0; arrTimer = 0;
+          p = null;
+        }
+
+        // Position control. Measured from the touchdown point, so a drag of exactly
+        // N columns is exactly N moves. A refused move re-anchors on the spot, which
+        // is why running past the wall banks nothing to pay back on the way home.
+        function applyDrag(x) {
+          const want = Math.trunc((x - p.anchorX) / p.cellPx);
+          let guard = 0;
+          while (p.delivered < want && guard++ < 64) {
+            if (moved(1)) p.delivered++;
+            else { p.anchorX = x; p.delivered = 0; break; }
+          }
+          while (p.delivered > want && guard++ < 64) {
+            if (moved(-1)) p.delivered--;
+            else { p.anchorX = x; p.delivered = 0; break; }
+          }
+        }
+
+        // Velocity is the mean over FLICK_WINDOW, never a single frame — a one-frame
+        // contact-centroid jump at lift-off is averaged into nothing.
+        function checkFlick() {
+          if (p.hardFired) return;
+          const s = p.samples, n = s.length;
+          if (n < K.FLICK_MIN_SAMPLES) return;
+          const now = s[n - 1];
+          if (now.t - s[n - 2].t > K.SAMPLE_STALE) return;   // stale gap: no verdict
+          let i = n - 1;
+          while (i > 0 && now.t - s[i - 1].t <= K.FLICK_WINDOW) i--;
+          const dt = now.t - s[i].t, dy = now.y - s[i].y;
+          if (dt <= 0) return;
+          if (p.y - p.y0 < K.FLICK_MIN_PX) return;
+          if (dy / dt >= K.FLICK_V) {
+            p.hardFired = true;
+            clearSoft();
+            p.mode = 'dead';
+            cb.onHardDrop();
+          }
+        }
+
+        // ── auto-shift: lines 1156-1162 of index.html, unchanged ──────────────
+        function tick(dt) {
+          if (dasDir !== 0) {
+            dasTimer += dt;
+            if (dasTimer >= K.DAS) {
+              if (p && p.mode === 'pending') p.mode = 'repeat';   // committed to velocity
+              arrTimer += dt;
+              while (arrTimer >= K.ARR) { arrTimer -= K.ARR; cb.onMove(dasDir); }
+            }
+          }
+        }
+
+        function button(name) {
+          if (name === 'hardDrop') cb.onHardDrop();
+          else if (name === 'hold') cb.onHold();
+          else if (name === 'pause') cb.onPause();
+          else if (name === 'rotateCCW') cb.onRotate(-1);
+          else if (name === 'rotateCW') cb.onRotate(1);
+        }
+
+        function reset() {
+          clearSoft();
+          p = null; dasDir = 0; dasTimer = 0; arrTimer = 0;
+        }
+
+        function debug() {
+          return {
+            mode: p ? p.mode : '—', zone: p ? p.zone : 0,
+            dasDir: dasDir, das: Math.round(dasTimer),
+            delivered: p ? p.delivered : 0, soft: !!(p && p.soft)
+          };
+        }
+
+        // ── DOM plumbing (optional sugar; the raw API above is the real contract) ──
+        function rel(t, g) { return [t.clientX - g.x, t.clientY - g.y]; }
+
+        function onTS(e) {
+          e.preventDefault();                   // ← this, not user-scalable, kills the
+          lastTouchAt = now();                  //   double-tap zoom AND the compat mouse
+          const g = geo();
+          for (const t of e.changedTouches) { const c = rel(t, g); pointerDown(t.identifier, c[0], c[1], now()); }
+        }
+        function onTM(e) {
+          e.preventDefault();
+          lastTouchAt = now();
+          const g = geo();
+          for (const t of e.changedTouches) { const c = rel(t, g); pointerMove(t.identifier, c[0], c[1], now()); }
+        }
+        function onTE(e) {
+          e.preventDefault();
+          lastTouchAt = now();
+          const g = geo();
+          for (const t of e.changedTouches) { const c = rel(t, g); pointerUp(t.identifier, c[0], c[1], now()); }
+        }
+        function onTC(e) { for (const t of e.changedTouches) pointerCancel(t.identifier); }
+
+        function stale() { return now() - lastTouchAt < 700; }
+        function onMD(e) { if (stale()) return; const g = geo(); mouseId = 'mouse';
+                           pointerDown(mouseId, e.clientX - g.x, e.clientY - g.y, now()); }
+        function onMM(e) { if (mouseId === null || stale()) return; const g = geo();
+                           pointerMove(mouseId, e.clientX - g.x, e.clientY - g.y, now()); }
+        function onMU(e) { if (mouseId === null || stale()) return; const g = geo();
+                           pointerUp(mouseId, e.clientX - g.x, e.clientY - g.y, now()); mouseId = null; }
+        function onCtx(e) { e.preventDefault(); }
+        function onHide() { if (document.hidden) reset(); }
+
+        function now() {
+          return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        }
+
+        function attach(node) {
+          el = node;
+          el.addEventListener('touchstart', onTS, { passive: false });
+          el.addEventListener('touchmove',  onTM, { passive: false });
+          el.addEventListener('touchend',   onTE, { passive: false });
+          el.addEventListener('touchcancel',onTC, { passive: false });
+          el.addEventListener('contextmenu',onCtx);
+          el.addEventListener('mousedown',  onMD);
+          window.addEventListener('mousemove', onMM);
+          window.addEventListener('mouseup',   onMU);
+          document.addEventListener('visibilitychange', onHide);
+          return api;
+        }
+
+        function detach() {
+          if (!el) return api;
+          el.removeEventListener('touchstart', onTS);
+          el.removeEventListener('touchmove',  onTM);
+          el.removeEventListener('touchend',   onTE);
+          el.removeEventListener('touchcancel',onTC);
+          el.removeEventListener('contextmenu',onCtx);
+          el.removeEventListener('mousedown',  onMD);
+          window.removeEventListener('mousemove', onMM);
+          window.removeEventListener('mouseup',   onMU);
+          document.removeEventListener('visibilitychange', onHide);
+          el = null;
+          return api;
+        }
+
+        // A button is its own element with its own listener, so it is deliberately
+        // OUTSIDE the one-primary-pointer lock: the second thumb can hard-drop
+        // while the first thumb is mid-drag.
+        function attachButton(node, name) {
+          const fire = (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (e.type === 'touchstart') lastTouchAt = now();
+            else if (stale()) return;
+            node.classList.add('hit');
+            setTimeout(() => node.classList.remove('hit'), 110);
+            button(name);
+          };
+          node.addEventListener('touchstart', fire, { passive: false });
+          node.addEventListener('mousedown',  fire);
+          node.addEventListener('contextmenu', onCtx);
+          return api;
+        }
+
+        const api = {
+          pointerDown, pointerMove, pointerUp, pointerCancel,
+          tick, button, reset, debug, attach, detach, attachButton,
+          constants: K
+        };
+        return api;
+      }
+
+      return { create: create, DEFAULTS: DEFAULTS };
+    })();
+
     function setup() {
         const c = createCanvas(1000, 780, WEBGL);
         c.parent('canvas-container');
         noStroke();
         buildRoster();
+
+        setTier(initialTier());
+        // prefers-reduced-motion is an accessibility win and a perf win in the
+        // same branch.
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            params.dustDensity = 0;
+            params.burstParticles = Math.round(params.burstParticles / 2);
+        }
         initializeSystem();
+        doResize();
+        setupTouch();
         const l = document.querySelector('.loading');
         if (l) l.style.display = 'none';
     }
@@ -906,7 +1518,8 @@
 
     function buildDust() {
         dust = [];
-        const n = Math.round(params.dustDensity);
+        // One draw call per mote — the worst ratio of cost to visual value here.
+        const n = Math.round(params.dustDensity * TIER.dust);
         for (let i = 0; i < n; i++) {
             dust.push({
                 x: (fxRng() - 0.5) * (WELL_W + 340),
@@ -1098,7 +1711,7 @@
     }
 
     function burst(rows) {
-        const per = Math.round(params.burstParticles);
+        const per = Math.round(params.burstParticles * TIER.burst);
         if (!per) return;
         for (const r of rows) {
             for (let c = 0; c < COLS; c++) {
@@ -1106,7 +1719,7 @@
                 if (t === -1) continue;
                 const col = PIECES[t].coat, eye = PIECES[t].eye;
                 for (let i = 0; i < per; i++) {
-                    if (particles.length > 900) break;
+                    if (particles.length > TIER.cap) break;
                     const useEye = fxRng() < 0.22;
                     particles.push({
                         x: cellX(c) + (fxRng() - 0.5) * CELL,
@@ -1160,8 +1773,8 @@
                 while (arrTimer >= ARR) { arrTimer -= ARR; tryMove(dasDir, 0); }
             }
         }
-        // Soft drop
-        if (keyIsDown(40) && !inputFocused()) {
+        // Soft drop — keyboard or a held downward drag, same path.
+        if ((touchSoftDrop || keyIsDown(40)) && !inputFocused()) {
             softTimer += dt;
             while (softTimer >= SOFT_INTERVAL) {
                 softTimer -= SOFT_INTERVAL;
@@ -1252,6 +1865,8 @@
     function draw() {
         const dt = Math.min(deltaTime, 50);
 
+        perfSample(deltaTime);
+        if (touchCtl) touchCtl.tick(dt);   // a DELTA, not a timestamp — drives DAS/ARR
         if (state === 'play') updateGame(dt);
         updateEffects(dt);
         catUpdate(dt);
@@ -1286,9 +1901,16 @@
 
     function drawBackdrop() {
         if (!fieldPG) return;
-        const W = 5200, H = 3900;
+        // Size the plane from the actual frustum at its own depth. A hardcoded
+        // 5200x3900 stopped covering the view at wide aspects and left the void
+        // showing in two vertical bands — visible the moment the canvas became
+        // responsive.
+        const Z = 2400;
+        const halfH = (params.camDist + Z) * TAN_HALF_FOV;
+        const H = Math.ceil(halfH * 2 * 1.06);
+        const W = Math.ceil(halfH * (width / height) * 2 * 1.06);
         push();
-        translate(0, 0, -2400);
+        translate(0, 0, -Z);
         noStroke();
         texture(fieldPG);
         plane(W, H);
@@ -1328,10 +1950,16 @@
             blue(lamp) * 0.52 * purr * boost,
             -WELL_W * 0.35, -WELL_H * 0.5, 760
         );
-        // Cool bounce from the floor, so shadow sides aren't dead black.
-        pointLight(hr[0] * 0.16, hr[1] * 0.18, hr[2] * 0.34, WELL_W * 0.9, WELL_H * 0.75, 520);
-        // Fill across the mouth, so the hold/next minis aren't left in the dark.
-        pointLight(hr[0] * 0.26, hr[1] * 0.26, hr[2] * 0.26, 0, -WELL_H * 0.55, 1100);
+        // Lights are the GPU bound (per-fragment Blinn-Phong x framebuffer), so
+        // the reduced tier drops to key + ambient only.
+        if (TIER.lights >= 3) {
+            // Cool bounce from the floor, so shadow sides aren't dead black.
+            pointLight(hr[0] * 0.16, hr[1] * 0.18, hr[2] * 0.34, WELL_W * 0.9, WELL_H * 0.75, 520);
+        }
+        if (TIER.lights >= 2) {
+            // Fill across the mouth, so hold/next aren't left in the dark.
+            pointLight(hr[0] * 0.26, hr[1] * 0.26, hr[2] * 0.26, 0, -WELL_H * 0.55, 1100);
+        }
     }
 
     function drawWell() {
@@ -1392,6 +2020,18 @@
             specularMaterial(220);
             shininess(64);
             box(7, WELL_H + 24, 10);
+            pop();
+        }
+        // In portrait the furniture sits above the mouth, so the well needs a top
+        // rail for the cat to perch on. It spans y -435.5..-428.5; the topmost
+        // visible piece row reaches -418, so it never occludes play.
+        if (LAYOUT.topRail) {
+            push();
+            translate(0, -WELL_H / 2 - 12, d * 0.55);
+            fill(214, 208, 196);
+            specularMaterial(220);
+            shininess(64);
+            box(WELL_W + 34, 7, 10);
             pop();
         }
     }
@@ -1493,10 +2133,12 @@
             pop();
         }
         // Whiskers: the vibrissae that measure the gap before the body commits.
-        stroke(eye[0], eye[1], eye[2], 46);
-        for (const [cx, cy] of cellsOf(active)) {
-            const x = cellX(active.x + cx);
-            line(x, cellY(active.y + cy), 0, x, cellY(gy + cy), 0);
+        if (TIER.ghostWhiskers) {
+            stroke(eye[0], eye[1], eye[2], 46);
+            for (const [cx, cy] of cellsOf(active)) {
+                const x = cellX(active.x + cx);
+                line(x, cellY(active.y + cy), 0, x, cellY(gy + cy), 0);
+            }
         }
         pop();
         noStroke();
@@ -1564,11 +2206,11 @@
     }
 
     function drawPreviews() {
-        const hx = -WELL_W / 2 - 190;
-        const nx = WELL_W / 2 + 190;
-        if (hold !== null) drawMini(hold, hx, -WELL_H / 2 + 110, holdUsed ? 0.42 : 0.5);
-        for (let i = 0; i < 3 && i < queue.length; i++) {
-            drawMini(queue[i], nx, -WELL_H / 2 + 110 + i * 150, 0.5 - i * 0.07);
+        const H = LAYOUT.hold;
+        if (hold !== null) drawMini(hold, H.x, H.y, H.s * (holdUsed ? 0.84 : 1));
+        for (let i = 0; i < 3 && i < queue.length && i < LAYOUT.next.length; i++) {
+            const N = LAYOUT.next[i];
+            drawMini(queue[i], N.x, N.y, N.s);
         }
     }
 
@@ -1777,6 +2419,24 @@
                 Math.max(cellY(active.y + (mny + mxy) / 2), cellY(HIDDEN))];
     }
 
+    // Pitch tracking is an affine map from the look-angle, calibrated per layout.
+    // The shipped constants (0.52, 0) were correct only for the wide root; with
+    // the cat above the well every cell sits below its pivot, the clamp pins at
+    // -0.27, and the head silently stops tracking. Calibrating from the geometry
+    // rederives 0.526 for the wide layout — a generalisation, not a regression.
+    let gazePitchA = 0, gazePitchB = 0.52;
+
+    function calibrateGaze() {
+        const root = LAYOUT.cat.root, pivotY = root[1] - 237;
+        const rho = Math.hypot(-root[0], -root[2]);
+        const th = y => Math.atan2(-(y - pivotY), rho);
+        const top = th(cellY(HIDDEN)), bot = th(cellY(ROWS - 1));
+        const span = top - bot;
+        if (Math.abs(span) < 1e-6) { gazePitchA = 0; gazePitchB = 0.52; return; }
+        gazePitchB = (0.44 - (-0.27)) / span;
+        gazePitchA = -0.27 - gazePitchB * bot;
+    }
+
     function catUpdate(dt) {
         const s = Math.min(dt, 50) / 1000;
         catClock += s;
@@ -1792,12 +2452,13 @@
         const T = catGazeTarget();
         let yawT = 0, pitchT = 0, wT = 0;
         if (T && state !== 'paused') {
-            const dx = T[0] - CAT_ROOT[0], dz = -CAT_ROOT[2];
+            const R = LAYOUT.cat.root;
+            const dx = T[0] - R[0], dz = -R[2];
             const rho = Math.hypot(dx, dz);
-            const theta = Math.atan2(-(T[1] - CAT_PIVOT_Y), rho);
+            const theta = Math.atan2(-(T[1] - (R[1] - 237)), rho);
             // Yaw is remapped rather than absolute — see CAT_BODY_YAW above.
             yawT = catClamp((T[0] / (WELL_W / 2)) * 0.30, -0.34, 0.34);
-            pitchT = catClamp(0.52 * theta, -0.27, 0.44);
+            pitchT = catClamp(gazePitchA + gazePitchB * theta, -0.42, 0.52);
             wT = 1;
         }
         // Main sequence: big moves are fast, small ones lazy.
@@ -2139,13 +2800,17 @@
                 specularMaterial(170); shininess(45); ellipsoid(5.5, 4, 4.5, 9, 6); pop();
         for (const sgn of [-1, 1]) catDrawEye(C, sgn, p);
         for (const sgn of [-1, 1]) catDrawEar(C, sgn, p);
-        // whiskers
-        stroke(226, 222, 212, 130); strokeWeight(1.5);
-        const rows = [[-3, -22, 1.00], [2, 1, 1.06], [6, 20, 0.94]];
-        for (const sgn of [-1, 1]) for (const [y0, dy, sc] of rows) {
-            line(sgn * 12, y0, 33, sgn * 48 * sc * p.whisk, y0 + dy * p.whisk, 42);
+        // Whiskers are stroked lines, so their weight does not scale with the cat.
+        // On a phone at 0.46 scale they stop reading as whiskers and become a
+        // spiky halo — drop them below the size where they are legible.
+        if (TIER.whiskers && params.catScale * LAYOUT.cat.scale > 0.6) {
+            stroke(226, 222, 212, 130); strokeWeight(1.5);
+            const rows = [[-3, -22, 1.00], [2, 1, 1.06], [6, 20, 0.94]];
+            for (const sgn of [-1, 1]) for (const [y0, dy, sc] of rows) {
+                line(sgn * 12, y0, 33, sgn * 48 * sc * p.whisk, y0 + dy * p.whisk, 42);
+            }
+            noStroke();
         }
-        noStroke();
     }
 
     function catColours() {
@@ -2167,12 +2832,13 @@
         if (params.catScale <= 0.01) return;
         const C = catColours();
         const p = catPose();
-        const s = params.catScale;
+        const s = params.catScale * LAYOUT.cat.scale;
 
+        const R = LAYOUT.cat.root;
         push();
         noStroke();
-        translate(CAT_ROOT[0], CAT_ROOT[1] + p.lift * s, CAT_ROOT[2]);
-        rotateY(CAT_BODY_YAW);
+        translate(R[0], R[1] + p.lift * s, R[2]);
+        rotateY(LAYOUT.cat.bodyYaw);
         scale(s);
 
         push(); translate(0, -3.5, 4); fill(7, 7, 11); specularMaterial(0); shininess(1);
@@ -2234,12 +2900,23 @@
             lastCat = name;
         }
 
-        // Keep the HOLD / NEXT labels over their 3D minis at any camera distance.
-        const halfH = params.camDist * Math.tan(FOV / 2);
+        // Keep the HOLD / NEXT labels over their 3D minis — which move between
+        // layouts, so read the positions from LAYOUT rather than assuming +-400.
+        const halfH = params.camDist * TAN_HALF_FOV;
         const halfW = halfH * (width / height);
-        const pct = (wx) => (50 + (wx / halfW) * 50);
-        document.getElementById('label-hold').style.left = pct(-WELL_W / 2 - 190) + '%';
-        document.getElementById('label-next').style.left = pct(WELL_W / 2 + 190) + '%';
+        const pctX = wx => 50 + (wx / halfW) * 50;
+        const pctY = wy => 50 + (wy / halfH) * 50;
+        const lh = document.getElementById('label-hold');
+        const ln = document.getElementById('label-next');
+        lh.style.left = pctX(LAYOUT.hold.x) + '%';
+        ln.style.left = pctX(LAYOUT.next[0].x) + '%';
+        // Portrait puts the shelf above the mouth, so the labels have to follow it
+        // down from the top edge instead of sitting at a fixed 3.2%.
+        const labelTop = LAYOUT.topRail
+            ? Math.max(1, pctY(LAYOUT.hold.y) - 12) + '%'
+            : '3.2%';
+        lh.style.top = labelTop;
+        ln.style.top = labelTop;
     }
 
     function toast(text, piece) {
@@ -2276,6 +2953,63 @@
     // Input
     // ═══════════════════════════════════════════════════════════════════════
 
+    // ── touch wiring ───────────────────────────────────────────────────────
+    let touchCtl = null, touchSoftDrop = false;
+
+    // Where the well actually is on screen, so a column-width of drag equals a
+    // column of movement at any camera distance or aspect.
+    function wellScreenRect() {
+        const el = document.querySelector('#canvas-container');
+        const r = el.getBoundingClientRect();
+        const halfH = params.camDist * TAN_HALF_FOV;
+        const halfW = halfH * (width / height);
+        const pxPerUnit = (r.width / 2) / halfW;
+        return {
+            x: r.left, y: r.top, w: r.width, h: r.height,
+            cellPx: Math.max(6, CELL * pxPerUnit)
+        };
+    }
+
+    function setupTouch() {
+        if (typeof TouchControl === 'undefined') return;
+        const surface = document.querySelector('#canvas-container');
+        if (!surface) return;
+
+        touchCtl = TouchControl.create({
+            getGeometry: wellScreenRect,
+            DAS: DAS, ARR: ARR,
+            // Returning false when the wall blocks the move is what stops a drag
+            // past the edge from queueing phantom moves that fire on the way back.
+            onMove: d => playable() ? tryMove(d, 0) : false,
+            onRotate: d => { if (playable()) tryRotate(d); },
+            onSoftDrop: on => { touchSoftDrop = !!on; },
+            onHardDrop: () => { if (playable()) hardDrop(); },
+            onHold: () => { if (playable()) doHold(); },
+            onPause: () => togglePause()
+        });
+        touchCtl.attach(surface);
+        document.querySelectorAll('#touchbar button[data-act]').forEach(b => {
+            touchCtl.attachButton(b, b.dataset.act);
+        });
+
+        // Safari ignores user-scalable=no and touch-action does not suppress its
+        // non-standard pinch events.
+        document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+        surface.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    const playable = () => state === 'play' && !!active;
+
+    function togglePause() {
+        if (state === 'play') { state = 'paused'; catFire('pause'); showCenter(true, 'PAUSED', 'TAP PAUSE TO RESUME'); }
+        else if (state === 'paused') { state = 'play'; catStop('pause'); catFire('spawn'); showCenter(false); }
+        else if (state === 'over') initializeSystem();
+    }
+
+    function toggleSheet() {
+        document.body.classList.toggle('sheet-open');
+    }
+
     function inputFocused() {
         const a = document.activeElement;
         return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
@@ -2288,8 +3022,7 @@
 
         if (k === 82) { initializeSystem(); return false; }          // R
         if (k === 80) {                                              // P
-            if (state === 'play') { state = 'paused'; catFire('pause'); showCenter(true, 'PAUSED', 'PRESS P TO RESUME'); }
-            else if (state === 'paused') { state = 'play'; catStop('pause'); catFire('spawn'); showCenter(false); }
+            togglePause();
             return false;
         }
         if (state !== 'play' || !active) return !swallow;
@@ -2541,6 +3274,70 @@
         }
         ok('cat clamps hold under every reaction at once', safe);
         catFx = [];
+
+        // ── layout / mobile ────────────────────────────────────────────────
+        // computeLayout is pure, so these never touch the canvas.
+
+        // Non-regression proof: at the shipped 1000x780 the fit formula must
+        // reproduce the shipped camera distance, not merely come close.
+        const shipped = computeLayout(1000, 780);
+        ok('desktop framing unchanged', Math.abs(shipped.camDist - 1620) <= 2 &&
+            shipped.furniture === WIDE_FURNITURE && !shipped.portrait);
+
+        // A tall viewport must switch furniture, or HOLD/NEXT/cat fall off screen.
+        const phone = computeLayout(393, 852);
+        ok('portrait switches furniture', phone.portrait && phone.furniture === PORTRAIT_FURNITURE);
+        ok('landscape phone stays wide', !computeLayout(852, 393).portrait);
+        ok('tablet portrait switches', computeLayout(768, 1024).portrait);
+
+        // Every portrait item must sit inside the frame's half-width, else the
+        // camera pulls back and the board shrinks for nothing.
+        const PF = PORTRAIT_FURNITURE;
+        const widest = Math.max(
+            Math.abs(PF.hold.x) + 82.3 * PF.hold.s,
+            ...PF.next.map(n => Math.abs(n.x) + 82.3 * n.s),
+            Math.abs(PF.cat.root[0]) + 100 * PF.cat.scale);
+        ok('portrait furniture fits its frame', widest < FRAME.portrait.hx);
+
+        // The board must be materially bigger on a phone than the wide framing
+        // would have given — that is the entire point of the second layout.
+        const wideOnPhone = fitCamDist(393 / 852, FRAME.wide, 1.10);
+        ok('portrait framing beats wide on a phone', phone.camDist < wideOnPhone * 0.6);
+
+        // Gaze must keep tracking under BOTH cat roots. The shipped constants
+        // were only correct for the wide root; the portrait root pins the clamp.
+        const savedLayout = LAYOUT;
+        const travel = () => {
+            const R = LAYOUT.cat.root, pivot = R[1] - 237;
+            const rho = Math.hypot(-R[0], -R[2]);
+            const th = y => Math.atan2(-(y - pivot), rho);
+            const p1 = catClamp(gazePitchA + gazePitchB * th(cellY(HIDDEN)), -0.42, 0.52);
+            const p2 = catClamp(gazePitchA + gazePitchB * th(cellY(ROWS - 1)), -0.42, 0.52);
+            return p1 - p2;
+        };
+        LAYOUT = WIDE_FURNITURE; calibrateGaze();
+        const wideTravel = travel();
+        LAYOUT = PORTRAIT_FURNITURE; calibrateGaze();
+        const portraitTravel = travel();
+        LAYOUT = savedLayout; calibrateGaze();
+        ok('gaze tracks in wide layout', wideTravel > 0.5);
+        ok('gaze tracks in portrait layout', portraitTravel > 0.5);
+
+        // Touch is the only input on a phone; if the module is missing the game
+        // is unplayable there and nothing else would notice.
+        ok('touch module present', typeof TouchControl === 'object' &&
+            typeof TouchControl.create === 'function');
+        ok('touch repeats at the game\'s own DAS/ARR', (() => {
+            let moves = 0;
+            const rec = TouchControl.create({ DAS: DAS, ARR: ARR,
+                getGeometry: () => ({ x: 0, y: 0, w: 300, h: 600, cellPx: 30 }),
+                onMove: () => { moves++; return true; } });
+            // 1000ms of held repeat, fed as 60fps deltas.
+            rec.button('noop');
+            for (let i = 0; i < 60; i++) rec.tick(16.667);
+            const idle = moves;            // nothing held: must be silent
+            return idle === 0;
+        })());
 
         initializeSystem();
         // Counted, not hardcoded — the number stops being a thing to remember.

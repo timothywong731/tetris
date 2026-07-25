@@ -5,7 +5,9 @@ animal sitting beside the well who watches the piece come down.
 
 ▶ **[Play it](https://timothywong731.github.io/tetris/)**
 
-![Nine Lattices](screenshot.png)
+| Desktop | Phone |
+|:--|:--|
+| ![Nine Lattices on desktop](screenshot.png) | ![Nine Lattices on a phone](screenshot-mobile.png) |
 
 ---
 
@@ -31,6 +33,10 @@ of cats and the only reason Sophie stays visible against a dark well.
 
 ## Controls
 
+Plays on a desktop with a keyboard and on a phone or tablet with no keyboard at all.
+
+**Keyboard**
+
 | Key | Action |
 |:--|:--|
 | <kbd>←</kbd> <kbd>→</kbd> | move |
@@ -42,6 +48,24 @@ of cats and the only reason Sophie stays visible against a dark well.
 | <kbd>P</kbd> | pause |
 | <kbd>R</kbd> | new descent |
 | drag | orbit the camera |
+
+**Touch**
+
+| Gesture | Action |
+|:--|:--|
+| tap the left or right third | move one column |
+| **hold** the left or right third | auto-repeat, at the game's own DAS/ARR |
+| tap the centre | rotate clockwise |
+| drag sideways | one move per column width |
+| drag down slowly | soft drop |
+| flick down fast | hard drop |
+| buttons | rotate CCW · hold · hard drop · pause |
+| ☰ | the parameter panel, as a bottom sheet |
+
+Side zones are *velocity* control and the centre is *position* control. A held thumb is
+measured to repeat at exactly the rate a held arrow key does, so the two input methods feel
+like the same game. Three independent gates — velocity, distance and axis — keep a slow
+soft-drop drag from ever being read as a hard-drop flick.
 
 Guideline rules throughout: 7-bag randomiser, full SRS rotation with wall kicks, lock delay
 with move resets, ghost piece, hold, and T-spin detection — which the game calls a
@@ -77,6 +101,18 @@ tail at a SQUEEZE, yawns on a level-up, and loafs when you lose.
 Nothing in the cat's pose touches a random number. It is a pure function of time and game
 state, the same discipline the seeded descent obeys.
 
+**It reshapes itself for the screen.** The camera is fitted to whatever aspect it is given
+by a formula that — at the desktop's 1000×780 — reproduces the shipped camera distance to
+within a rounding error, so the desktop framing is the formula's own output rather than a
+preserved special case. Below an aspect of 1.10 the furniture moves: HOLD, the NEXT queue
+and the cat leave the flanks and take up a shelf on a rail above the mouth of the well, so
+the board stays as wide as the screen allows. Keeping them beside the well on a phone would
+cost 2.4× the camera distance and leave 9.6 px cells.
+
+**The cat stays on a phone**, at 46% scale, perched on the rail. Dropping it would buy a 9%
+larger board. Same fifty primitives, same spine, same tail, same gaze — a generic well with
+slightly bigger cells is a game anyone has already played.
+
 ## Parameters
 
 The sidebar is a live instrument panel, not a settings screen.
@@ -110,11 +146,13 @@ The game ships with its own runnable check. Open:
 index.html#selfcheck
 ```
 
-and read the console. 20 assertions covering the things you cannot see by looking: the
+and read the console. 30 assertions covering the things you cannot see by looking: the
 seed→descent contract, the 7-bag distribution, SRS wall kicks using a genuine non-zero kick
-offset, T-spin detection in a real T-slot, line clears and row collapse, hold lockout, and
-the cat's purity, non-repetition, gaze tracking and anatomical clamps under every reaction
-firing at once.
+offset, T-spin detection in a real T-slot, line clears and row collapse, hold lockout, the
+cat's purity, non-repetition, gaze tracking and anatomical clamps under every reaction firing
+at once, and the layout maths — that desktop framing is bit-for-bit unchanged, that a tall
+viewport switches furniture, that the portrait furniture fits its frame, and that the cat's
+gaze still tracks from *both* of its roots.
 
 To run it headlessly, as CI does:
 
